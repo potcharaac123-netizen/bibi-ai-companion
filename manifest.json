@@ -1,0 +1,25 @@
+{
+  "name": "BiBi AI Companion — Cozy 16-Bit RPG",
+  "short_name": "BiBi AI",
+  "description": "Cozy Lo-Fi 16-Bit RPG Cat Space Robot AI Companion & Smart Desk Dock",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0D0B14",
+  "theme_color": "#0D0B14",
+  "orientation": "any",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' width='192' height='192' shape-rendering='crispEdges'%3E%3Crect width='32' height='32' rx='6' fill='%230D0B14'/%3E%3Crect x='15' y='2' width='2' height='2' fill='%2373DACA'/%3E%3Crect x='15' y='4' width='2' height='3' fill='%239aa5ce'/%3E%3Crect x='7' y='7' width='18' height='16' fill='%23141e46'/%3E%3Crect x='9' y='8' width='3' height='4' fill='%23F0EAD6'/%3E%3Crect x='20' y='8' width='3' height='4' fill='%23F0EAD6'/%3E%3Crect x='10' y='9' width='1' height='2' fill='%23FF9E64'/%3E%3Crect x='21' y='9' width='1' height='2' fill='%23FF9E64'/%3E%3Crect x='9' y='11' width='14' height='10' fill='%23F0EAD6'/%3E%3Crect x='10' y='12' width='12' height='8' fill='%230D0B14'/%3E%3Crect x='12' y='14' width='2' height='3' fill='%2373DACA'/%3E%3Crect x='18' y='14' width='2' height='3' fill='%2373DACA'/%3E%3Crect x='14' y='18' width='4' height='1' fill='%2373DACA'/%3E%3Crect x='11' y='22' width='10' height='7' fill='%23F0EAD6'/%3E%3Crect x='14' y='24' width='4' height='3' fill='%23FF9E64'/%3E%3C/svg%3E",
+      "sizes": "192x192",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' width='512' height='512' shape-rendering='crispEdges'%3E%3Crect width='32' height='32' rx='6' fill='%230D0B14'/%3E%3Crect x='15' y='2' width='2' height='2' fill='%2373DACA'/%3E%3Crect x='15' y='4' width='2' height='3' fill='%239aa5ce'/%3E%3Crect x='7' y='7' width='18' height='16' fill='%23141e46'/%3E%3Crect x='9' y='8' width='3' height='4' fill='%23F0EAD6'/%3E%3Crect x='20' y='8' width='3' height='4' fill='%23F0EAD6'/%3E%3Crect x='10' y='9' width='1' height='2' fill='%23FF9E64'/%3E%3Crect x='21' y='9' width='1' height='2' fill='%23FF9E64'/%3E%3Crect x='9' y='11' width='14' height='10' fill='%23F0EAD6'/%3E%3Crect x='10' y='12' width='12' height='8' fill='%230D0B14'/%3E%3Crect x='12' y='14' width='2' height='3' fill='%2373DACA'/%3E%3Crect x='18' y='14' width='2' height='3' fill='%2373DACA'/%3E%3Crect x='14' y='18' width='4' height='1' fill='%2373DACA'/%3E%3Crect x='11' y='22' width='10' height='7' fill='%23F0EAD6'/%3E%3Crect x='14' y='24' width='4' height='3' fill='%23FF9E64'/%3E%3C/svg%3E",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
