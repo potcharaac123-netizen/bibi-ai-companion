@@ -1,0 +1,651 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0D0B14" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="description" content="BiBi AI Companion — Cozy Lo-Fi 16-Bit RPG Space Cat Desk Assistant" />
+
+  <title>BiBi AI Companion — Cozy 16-Bit RPG</title>
+
+  <link rel="manifest" href="manifest.json" />
+  <link
+    rel="icon"
+    type="image/svg+xml"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' shape-rendering='crispEdges'%3E%3Crect width='32' height='32' rx='6' fill='%230D0B14'/%3E%3Crect x='15' y='2' width='2' height='2' fill='%2373DACA'/%3E%3Crect x='15' y='4' width='2' height='3' fill='%239aa5ce'/%3E%3Crect x='7' y='7' width='18' height='16' fill='%23141e46'/%3E%3Crect x='9' y='8' width='3' height='4' fill='%23F0EAD6'/%3E%3Crect x='20' y='8' width='3' height='4' fill='%23F0EAD6'/%3E%3Crect x='9' y='11' width='14' height='10' fill='%23F0EAD6'/%3E%3Crect x='10' y='12' width='12' height='8' fill='%230D0B14'/%3E%3Crect x='12' y='14' width='2' height='3' fill='%2373DACA'/%3E%3Crect x='18' y='14' width='2' height='3' fill='%2373DACA'/%3E%3Crect x='15' y='17' width='2' height='1' fill='%23FF9E64'/%3E%3Crect x='11' y='22' width='10' height='7' fill='%23F0EAD6'/%3E%3Crect x='14' y='24' width='4' height='3' fill='%23FF9E64'/%3E%3C/svg%3E"
+  />
+
+  <!-- Google Fonts: Press Start 2P (Pixel Numbers & RPG Tags), Noto Sans Thai (Readable Thai), VT323 (Retro Accent) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;700&family=Press+Start+2P&family=VT323&display=swap"
+    rel="stylesheet"
+  />
+
+  <link rel="stylesheet" href="css/pixel-ui.css" />
+</head>
+<body>
+  <!-- Main App Container: handles OLED Pixel-Shift (@keyframes oledShift) & Idle Dimming (.oled-sleep) -->
+  <div id="app-container">
+
+    <!-- Cozy Space Cabin Backdrop & Dynamic Window Scene -->
+    <div id="scene-bg" class="theme-night" aria-hidden="true">
+      <div class="cabin-interior">
+        <!-- Pixel Spaceship Window Frame -->
+        <div class="space-window-frame">
+          <div class="window-rivets window-rivets-top">
+            <span></span><span></span><span></span><span></span>
+          </div>
+
+          <!-- Inline Pixel Art Space View (240x135 crisp pixel grid) -->
+          <svg
+            class="scene-sky-svg"
+            viewBox="0 0 240 135"
+            preserveAspectRatio="xMidYMid slice"
+            shape-rendering="crispEdges"
+            xmlns="http://www.w3.org/2000/svg"
+          >
+            <!-- Sky Gradient Bands (controlled via CSS variables on #scene-bg themes) -->
+            <g class="scene-sky-bands">
+              <rect class="sky-band-1" x="0" y="0" width="240" height="36" />
+              <rect class="sky-band-2" x="0" y="36" width="240" height="36" />
+              <rect class="sky-band-3" x="0" y="72" width="240" height="34" />
+              <rect class="sky-band-4" x="0" y="106" width="240" height="29" />
+              <!-- Dither Transition Strips -->
+              <rect class="sky-band-2" x="8" y="35" width="4" height="1" opacity="0.5" />
+              <rect class="sky-band-2" x="44" y="35" width="6" height="1" opacity="0.5" />
+              <rect class="sky-band-2" x="118" y="35" width="8" height="1" opacity="0.5" />
+              <rect class="sky-band-2" x="184" y="35" width="6" height="1" opacity="0.5" />
+              <rect class="sky-band-3" x="22" y="71" width="6" height="1" opacity="0.5" />
+              <rect class="sky-band-3" x="92" y="71" width="8" height="1" opacity="0.5" />
+              <rect class="sky-band-3" x="164" y="71" width="6" height="1" opacity="0.5" />
+            </g>
+
+            <!-- Drifting Pixel Nebula Clouds -->
+            <g class="scene-nebula">
+              <rect x="28" y="22" width="38" height="6" fill="#73DACA" opacity="0.10" />
+              <rect x="34" y="18" width="24" height="4" fill="#73DACA" opacity="0.14" />
+              <rect x="40" y="28" width="20" height="4" fill="#bb9af7" opacity="0.12" />
+              <rect x="136" y="38" width="48" height="7" fill="#bb9af7" opacity="0.10" />
+              <rect x="148" y="33" width="26" height="5" fill="#FF9E64" opacity="0.09" />
+              <rect x="156" y="45" width="28" height="4" fill="#73DACA" opacity="0.08" />
+            </g>
+
+            <!-- Twinkling Pixel Starfield -->
+            <g class="scene-stars">
+              <!-- Group A -->
+              <g class="star-twinkle-a">
+                <rect x="18" y="14" width="2" height="2" fill="#F0EAD6" />
+                <rect x="74" y="24" width="2" height="2" fill="#73DACA" />
+                <rect x="116" y="11" width="2" height="2" fill="#F0EAD6" />
+                <rect x="154" y="26" width="2" height="2" fill="#FF9E64" />
+                <rect x="218" y="15" width="2" height="2" fill="#F0EAD6" />
+                <rect x="95" y="64" width="1" height="1" fill="#F0EAD6" />
+                <rect x="168" y="72" width="2" height="2" fill="#73DACA" />
+                <!-- Cross Star -->
+                <rect x="132" y="49" width="1" height="3" fill="#F0EAD6" />
+                <rect x="131" y="50" width="3" height="1" fill="#F0EAD6" />
+              </g>
+              <!-- Group B -->
+              <g class="star-twinkle-b">
+                <rect x="34" y="54" width="2" height="2" fill="#F0EAD6" />
+                <rect x="86" y="12" width="1" height="1" fill="#73DACA" />
+                <rect x="104" y="36" width="2" height="2" fill="#F0EAD6" />
+                <rect x="146" y="14" width="2" height="2" fill="#73DACA" />
+                <rect x="206" y="58" width="2" height="2" fill="#FF9E64" />
+                <rect x="64" y="78" width="1" height="1" fill="#F0EAD6" />
+                <rect x="228" y="42" width="1" height="1" fill="#F0EAD6" />
+                <!-- Cross Star -->
+                <rect x="62" y="17" width="1" height="3" fill="#73DACA" />
+                <rect x="61" y="18" width="3" height="1" fill="#73DACA" />
+              </g>
+              <!-- Group C -->
+              <g class="star-twinkle-c">
+                <rect x="12" y="70" width="1" height="1" fill="#F0EAD6" />
+                <rect x="52" y="44" width="2" height="2" fill="#F0EAD6" />
+                <rect x="124" y="68" width="1" height="1" fill="#73DACA" />
+                <rect x="176" y="18" width="1" height="1" fill="#F0EAD6" />
+                <rect x="192" y="84" width="2" height="2" fill="#F0EAD6" />
+                <rect x="24" y="92" width="1" height="1" fill="#FF9E64" />
+                <rect x="144" y="88" width="1" height="1" fill="#F0EAD6" />
+              </g>
+            </g>
+
+            <!-- Ringed Pixel Planet (Top-Left Space Horizon) -->
+            <g class="scene-planet">
+              <!-- Ring Back -->
+              <rect x="28" y="31" width="12" height="2" fill="#73DACA" opacity="0.6" />
+              <rect x="34" y="29" width="12" height="2" fill="#73DACA" opacity="0.55" />
+              <!-- Planet Sphere -->
+              <rect x="38" y="24" width="12" height="14" fill="#bb9af7" />
+              <rect x="36" y="26" width="16" height="10" fill="#bb9af7" />
+              <rect x="40" y="23" width="8" height="16" fill="#bb9af7" />
+              <!-- Planet Shading & Highlights -->
+              <rect x="38" y="25" width="4" height="3" fill="#F0EAD6" opacity="0.55" />
+              <rect x="37" y="28" width="14" height="2" fill="#73DACA" opacity="0.35" />
+              <rect x="42" y="33" width="9" height="4" fill="#413a6e" opacity="0.7" />
+              <rect x="40" y="36" width="8" height="3" fill="#2c264f" opacity="0.8" />
+              <!-- Ring Front -->
+              <rect x="31" y="33" width="18" height="2" fill="#FF9E64" opacity="0.85" />
+              <rect x="44" y="31" width="14" height="2" fill="#FF9E64" opacity="0.75" />
+              <!-- Tiny Companion Moon -->
+              <rect x="61" y="22" width="3" height="3" fill="#F0EAD6" opacity="0.8" />
+            </g>
+
+            <!-- Celestial Sun / Crescent Moon (Top-Right) -->
+            <g class="scene-celestial-night">
+              <rect x="188" y="18" width="12" height="14" fill="#F0EAD6" opacity="0.92" />
+              <rect x="186" y="20" width="14" height="10" fill="#F0EAD6" opacity="0.92" />
+              <!-- Crescent Cutout matching sky -->
+              <rect class="sky-band-1" x="193" y="19" width="8" height="10" />
+              <rect class="sky-band-1" x="195" y="18" width="6" height="12" />
+            </g>
+
+            <g class="scene-celestial-day">
+              <rect x="186" y="18" width="14" height="14" fill="#FF9E64" />
+              <rect x="188" y="16" width="10" height="18" fill="#FF9E64" />
+              <rect x="189" y="19" width="8" height="10" fill="#F0EAD6" opacity="0.75" />
+            </g>
+
+            <!-- Distant Cosmic Mountains / Space Station Silhouette -->
+            <g class="scene-horizon">
+              <rect x="0" y="116" width="240" height="19" fill="#0D0B14" opacity="0.65" />
+              <rect x="12" y="110" width="26" height="6" fill="#1A1625" opacity="0.8" />
+              <rect x="20" y="106" width="12" height="4" fill="#1A1625" opacity="0.8" />
+              <rect x="180" y="108" width="36" height="8" fill="#1A1625" opacity="0.8" />
+              <rect x="192" y="103" width="16" height="5" fill="#1A1625" opacity="0.8" />
+              <!-- Distant Beacon Lights -->
+              <rect x="25" y="105" width="2" height="1" fill="#73DACA" opacity="0.8" />
+              <rect x="199" y="102" width="2" height="1" fill="#FF9E64" opacity="0.9" />
+            </g>
+
+            <!-- Pixel Rain Streaks Layer (Shown when #scene-bg.weather-rain is active) -->
+            <g class="scene-rain-layer">
+              <g class="rain-stream rain-stream-a" fill="#73DACA">
+                <rect x="16" y="8" width="1" height="6" />
+                <rect x="15" y="14" width="1" height="4" />
+                <rect x="48" y="24" width="1" height="7" />
+                <rect x="47" y="31" width="1" height="4" />
+                <rect x="82" y="12" width="1" height="6" />
+                <rect x="81" y="18" width="1" height="5" />
+                <rect x="118" y="34" width="1" height="7" />
+                <rect x="117" y="41" width="1" height="4" />
+                <rect x="152" y="18" width="1" height="6" />
+                <rect x="151" y="24" width="1" height="5" />
+                <rect x="194" y="6" width="1" height="7" />
+                <rect x="193" y="13" width="1" height="4" />
+                <rect x="224" y="28" width="1" height="6" />
+                <rect x="223" y="34" width="1" height="4" />
+                <rect x="30" y="76" width="1" height="7" />
+                <rect x="29" y="83" width="1" height="4" />
+                <rect x="102" y="82" width="1" height="6" />
+                <rect x="101" y="88" width="1" height="4" />
+                <rect x="172" y="74" width="1" height="7" />
+                <rect x="171" y="81" width="1" height="4" />
+              </g>
+              <g class="rain-stream rain-stream-b" fill="#a9d6ff">
+                <rect x="34" y="38" width="1" height="6" />
+                <rect x="33" y="44" width="1" height="4" />
+                <rect x="66" y="54" width="1" height="7" />
+                <rect x="65" y="61" width="1" height="4" />
+                <rect x="96" y="20" width="1" height="6" />
+                <rect x="95" y="26" width="1" height="4" />
+                <rect x="136" y="58" width="1" height="7" />
+                <rect x="135" y="65" width="1" height="4" />
+                <rect x="166" y="42" width="1" height="6" />
+                <rect x="165" y="48" width="1" height="4" />
+                <rect x="210" y="50" width="1" height="7" />
+                <rect x="209" y="57" width="1" height="4" />
+                <rect x="62" y="96" width="1" height="6" />
+                <rect x="132" y="100" width="1" height="6" />
+                <rect x="202" y="94" width="1" height="6" />
+              </g>
+            </g>
+          </svg>
+
+          <!-- Window Glass Sheen & Rain Mist Overlay -->
+          <div class="window-glass-sheen"></div>
+        </div>
+
+        <!-- Cozy Cabin Desk Sill & Pixel Props -->
+        <div class="cabin-desk-ledge">
+          <!-- Left: Glowing Lo-Fi Desk Lamp & Retro Data Cartridges -->
+          <div class="desk-prop desk-prop-left">
+            <div class="lamp-ambient-glow"></div>
+            <svg
+              class="cabin-prop-svg"
+              viewBox="0 0 64 48"
+              shape-rendering="crispEdges"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <!-- Retro Cartridge Stack -->
+              <rect x="4" y="38" width="16" height="4" fill="#3b4261" />
+              <rect x="5" y="39" width="10" height="2" fill="#73DACA" />
+              <rect x="6" y="34" width="14" height="4" fill="#292e42" />
+              <rect x="7" y="35" width="8" height="2" fill="#FF9E64" />
+              <!-- Pixel Desk Lamp -->
+              <rect x="22" y="40" width="14" height="4" fill="#414868" />
+              <rect x="24" y="38" width="10" height="2" fill="#565f89" />
+              <!-- Lamp Arm -->
+              <rect x="28" y="24" width="2" height="14" fill="#565f89" />
+              <rect x="29" y="16" width="2" height="9" fill="#787c99" />
+              <rect x="31" y="14" width="6" height="2" fill="#787c99" />
+              <!-- Warm Glowing Lamp Shade -->
+              <rect x="34" y="13" width="10" height="4" fill="#FF9E64" />
+              <rect x="32" y="17" width="14" height="4" fill="#FF9E64" />
+              <rect x="35" y="18" width="8" height="2" fill="#F0EAD6" />
+              <rect x="34" y="21" width="10" height="2" fill="#ffd8a8" opacity="0.7" />
+            </svg>
+          </div>
+
+          <!-- Right: Space Console & Steaming Coffee Mug -->
+          <div class="desk-prop desk-prop-right">
+            <svg
+              class="cabin-prop-svg"
+              viewBox="0 0 64 48"
+              shape-rendering="crispEdges"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <!-- Steaming Pixel Mug -->
+              <g class="mug-steam">
+                <rect x="14" y="22" width="2" height="3" fill="#F0EAD6" opacity="0.55" />
+                <rect x="18" y="20" width="2" height="3" fill="#F0EAD6" opacity="0.45" />
+                <rect x="15" y="26" width="2" height="3" fill="#F0EAD6" opacity="0.65" />
+              </g>
+              <rect x="12" y="32" width="10" height="10" fill="#F0EAD6" />
+              <rect x="22" y="34" width="3" height="6" fill="#d5cde0" />
+              <rect x="22" y="35" width="2" height="4" fill="#1A1625" />
+              <rect x="14" y="35" width="6" height="2" fill="#FF9E64" />
+              <!-- Mini Starship Console Terminal -->
+              <rect x="32" y="24" width="26" height="18" fill="#292e42" />
+              <rect x="34" y="26" width="22" height="11" fill="#0D0B14" />
+              <!-- Console Screen Telemetry Bars -->
+              <rect x="36" y="28" width="8" height="2" fill="#73DACA" />
+              <rect x="36" y="31" width="14" height="2" fill="#73DACA" opacity="0.7" />
+              <rect x="36" y="34" width="10" height="1" fill="#FF9E64" />
+              <rect class="console-led-blink" x="51" y="28" width="3" height="3" fill="#FF9E64" />
+              <!-- Console Keyboard Base -->
+              <rect x="30" y="42" width="30" height="3" fill="#3b4261" />
+              <rect x="35" y="39" width="4" height="2" fill="#73DACA" />
+              <rect x="41" y="39" width="4" height="2" fill="#FF9E64" />
+              <rect x="47" y="39" width="6" height="2" fill="#565f89" />
+            </svg>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Top 16-Bit Pixel HUD Bar -->
+    <header class="hud-bar" aria-label="Status HUD">
+      <div class="hud-left">
+        <div class="hud-clock-group">
+          <span id="clock-time" class="hud-clock-time">00:00</span>
+          <span id="clock-date" class="hud-clock-date">FRI 4 DEC 2026</span>
+        </div>
+      </div>
+
+      <div class="hud-right">
+        <div class="hud-chip hud-chip-telemetry" title="Weather">
+          <svg class="hud-chip-icon" viewBox="0 0 12 10" width="14" height="12" shape-rendering="crispEdges" aria-hidden="true">
+            <rect x="3" y="2" width="5" height="3" fill="#73DACA" />
+            <rect x="1" y="4" width="9" height="3" fill="#73DACA" />
+            <rect x="2" y="8" width="1" height="2" fill="#FF9E64" />
+            <rect x="5" y="8" width="1" height="2" fill="#FF9E64" />
+            <rect x="8" y="8" width="1" height="2" fill="#FF9E64" />
+          </svg>
+          <span id="weather-info">--° Bangkok</span>
+        </div>
+
+        <div class="hud-chip hud-chip-telemetry" title="Battery">
+          <svg class="hud-chip-icon" viewBox="0 0 14 10" width="14" height="10" shape-rendering="crispEdges" aria-hidden="true">
+            <rect x="1" y="2" width="10" height="6" fill="none" stroke="#73DACA" stroke-width="1" />
+            <rect x="11" y="4" width="2" height="2" fill="#73DACA" />
+            <rect x="3" y="4" width="6" height="2" fill="#FF9E64" />
+          </svg>
+          <span id="battery-level">--%</span>
+        </div>
+
+        <div class="hud-actions">
+          <button
+            id="btn-sfx"
+            type="button"
+            class="pixel-btn pixel-btn-sm"
+            aria-pressed="true"
+            title="Toggle RPG SFX & Audio"
+          >
+            <span class="btn-icon" aria-hidden="true">♪</span>
+            <span class="btn-label">SFX</span>
+          </button>
+
+          <button
+            id="btn-setup"
+            type="button"
+            class="pixel-btn pixel-btn-sm"
+            aria-label="Open Setup & Scene Settings"
+            title="Setup & Theme Controls"
+          >
+            <span class="btn-icon" aria-hidden="true">⚙</span>
+            <span class="btn-label">SETUP</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Center Stage: Cat Space Robot Mascot -->
+    <main class="main-stage">
+      <div
+        id="mascot-container"
+        class="state-idle"
+        role="button"
+        tabindex="0"
+        aria-label="BiBi Cat Space Robot — แตะเพื่อทักทาย"
+        title="Tap BiBi!"
+      >
+        <div class="mascot-aura" aria-hidden="true"></div>
+
+        <!--
+          =====================================================================
+          MODULAR PLACEHOLDER SVG PIXEL ART: CAT SPACE ROBOT ("BiBi")
+          Grid: 64x64 pixel art with shape-rendering="crispEdges"
+          To upgrade or swap parts later, replace any <g id="..."> layer below:
+            - #mascot-thinking-bubble : Floating "..." thinking cloud
+            - #mascot-antenna         : Top signal stalk & blinking LED
+            - #mascot-body            : Robot torso, chest core, paws & tail
+            - #mascot-helmet-back     : Interior helmet backdrop
+            - #mascot-head            : Cat ears, robot head & OLED visor shell
+            - #mascot-face-idle       : Face container (#mascot-eyes + #mascot-mouth)
+            - #mascot-helmet-glass    : Clear space helmet dome & pixel highlights
+          =====================================================================
+        -->
+        <svg
+          id="mascot-svg"
+          viewBox="0 0 64 64"
+          width="128"
+          height="128"
+          shape-rendering="crispEdges"
+          xmlns="http://www.w3.org/2000/svg"
+          aria-hidden="true"
+        >
+          <!-- LAYER 1: Thinking Bubble (visible when #mascot-container.state-thinking) -->
+          <g id="mascot-thinking-bubble">
+            <!-- Trailing mini dots -->
+            <rect x="43" y="17" width="2" height="2" fill="#F0EAD6" />
+            <rect x="46" y="14" width="3" height="2" fill="#F0EAD6" />
+            <!-- Cloud outline & cream fill -->
+            <rect x="47" y="3" width="15" height="9" fill="#141e46" />
+            <rect x="49" y="2" width="11" height="11" fill="#141e46" />
+            <rect x="48" y="4" width="13" height="7" fill="#F0EAD6" />
+            <rect x="50" y="3" width="9" height="9" fill="#F0EAD6" />
+            <!-- Animated "..." Dots -->
+            <rect class="think-dot think-dot-1" x="50" y="6" width="2" height="2" fill="#141e46" />
+            <rect class="think-dot think-dot-2" x="54" y="6" width="2" height="2" fill="#141e46" />
+            <rect class="think-dot think-dot-3" x="58" y="6" width="2" height="2" fill="#141e46" />
+          </g>
+
+          <!-- LAYER 2: Blinking Antenna & LED -->
+          <g id="mascot-antenna">
+            <!-- Antenna Stem -->
+            <rect x="31" y="6" width="2" height="5" fill="#9aa5ce" />
+            <rect x="30" y="9" width="4" height="2" fill="#565f89" />
+            <!-- Antenna Halo (glows in .state-listening) -->
+            <rect class="antenna-halo" x="28" y="1" width="8" height="6" fill="#73DACA" opacity="0.22" />
+            <!-- LED Tip -->
+            <rect id="mascot-antenna-led" x="30" y="2" width="4" height="4" fill="#73DACA" />
+            <rect x="31" y="3" width="2" height="1" fill="#e6fffb" />
+          </g>
+
+          <!-- LAYER 3: Space Helmet Back Backdrop -->
+          <g id="mascot-helmet-back">
+            <rect x="15" y="12" width="34" height="29" fill="#141e46" />
+            <rect x="17" y="10" width="30" height="33" fill="#141e46" />
+            <rect x="14" y="15" width="36" height="24" fill="#1b264f" />
+          </g>
+
+          <!-- LAYER 4: Cat Space Robot Body, Paws, Chest Core & Tail -->
+          <g id="mascot-body">
+            <!-- Cute Robotic Cat Tail (Right Side) -->
+            <rect x="42" y="50" width="6" height="3" fill="#9aa5ce" />
+            <rect x="46" y="47" width="3" height="5" fill="#9aa5ce" />
+            <rect x="46" y="45" width="3" height="3" fill="#FF9E64" />
+
+            <!-- Space Suit Collar Ring -->
+            <rect x="20" y="40" width="24" height="3" fill="#41a6b5" />
+            <rect x="22" y="40" width="20" height="2" fill="#73DACA" />
+
+            <!-- Main Suit Torso -->
+            <rect x="21" y="43" width="22" height="13" fill="#1A1625" />
+            <rect x="22" y="43" width="20" height="12" fill="#F0EAD6" />
+            <rect x="22" y="53" width="20" height="2" fill="#c5bfd4" />
+
+            <!-- Chest Power Core Badge -->
+            <rect x="28" y="45" width="8" height="6" fill="#141e46" />
+            <rect x="29" y="46" width="6" height="4" fill="#FF9E64" />
+            <rect x="30" y="47" width="2" height="1" fill="#F0EAD6" />
+
+            <!-- Left & Right Robot Paws -->
+            <rect x="17" y="44" width="4" height="8" fill="#1A1625" />
+            <rect x="18" y="45" width="3" height="6" fill="#F0EAD6" />
+            <rect x="18" y="49" width="3" height="2" fill="#73DACA" />
+
+            <rect x="43" y="44" width="4" height="8" fill="#1A1625" />
+            <rect x="43" y="45" width="3" height="6" fill="#F0EAD6" />
+            <rect x="43" y="49" width="3" height="2" fill="#73DACA" />
+
+            <!-- Little Space Boots -->
+            <rect x="22" y="55" width="7" height="5" fill="#1A1625" />
+            <rect x="23" y="55" width="5" height="4" fill="#565f89" />
+            <rect x="23" y="58" width="5" height="1" fill="#73DACA" />
+
+            <rect x="35" y="55" width="7" height="5" fill="#1A1625" />
+            <rect x="36" y="55" width="5" height="4" fill="#565f89" />
+            <rect x="36" y="58" width="5" height="1" fill="#73DACA" />
+          </g>
+
+          <!-- LAYER 5: Cat Robot Head, Pointy Cat Ears & OLED Visor Frame -->
+          <g id="mascot-head">
+            <!-- Left Pixel Cat Ear -->
+            <rect x="19" y="14" width="6" height="7" fill="#F0EAD6" />
+            <rect x="20" y="13" width="4" height="2" fill="#F0EAD6" />
+            <rect x="21" y="16" width="3" height="4" fill="#FF9E64" />
+
+            <!-- Right Pixel Cat Ear -->
+            <rect x="39" y="14" width="6" height="7" fill="#F0EAD6" />
+            <rect x="40" y="13" width="4" height="2" fill="#F0EAD6" />
+            <rect x="40" y="16" width="3" height="4" fill="#FF9E64" />
+
+            <!-- Head Chassis -->
+            <rect x="18" y="19" width="28" height="21" fill="#F0EAD6" />
+            <rect x="17" y="21" width="30" height="17" fill="#F0EAD6" />
+            <rect x="18" y="38" width="28" height="2" fill="#c5bfd4" />
+
+            <!-- Dark OLED Visor Screen -->
+            <rect x="20" y="22" width="24" height="15" fill="#0D0B14" />
+            <rect x="21" y="21" width="22" height="1" fill="#293566" />
+          </g>
+
+          <!-- LAYER 6: Modular Face Screen (Eyes & Mouth Expressions) -->
+          <g id="mascot-face-idle">
+            <!-- Soft Pixel Cheek Blush -->
+            <rect x="21" y="31" width="3" height="2" fill="#FF9E64" opacity="0.65" />
+            <rect x="40" y="31" width="3" height="2" fill="#FF9E64" opacity="0.65" />
+
+            <!-- Pixel Eyes -->
+            <g id="mascot-eyes">
+              <!-- Left Eye -->
+              <g class="eye-open">
+                <rect x="24" y="26" width="4" height="4" fill="#73DACA" />
+                <rect x="25" y="27" width="1" height="1" fill="#e6fffb" />
+                <!-- Right Eye -->
+                <rect x="36" y="26" width="4" height="4" fill="#73DACA" />
+                <rect x="37" y="27" width="1" height="1" fill="#e6fffb" />
+              </g>
+              <!-- Happy/Blink Eye Line (used during blink or jump) -->
+              <g class="eye-happy">
+                <rect x="24" y="28" width="4" height="1" fill="#73DACA" />
+                <rect x="25" y="27" width="2" height="1" fill="#73DACA" />
+                <rect x="36" y="28" width="4" height="1" fill="#73DACA" />
+                <rect x="37" y="27" width="2" height="1" fill="#73DACA" />
+              </g>
+            </g>
+
+            <!-- Pixel Mouth -->
+            <g id="mascot-mouth">
+              <!-- Default Cozy ":3" Cat Mouth -->
+              <g class="mouth-idle">
+                <rect x="28" y="32" width="2" height="1" fill="#73DACA" />
+                <rect x="30" y="33" width="1" height="1" fill="#73DACA" />
+                <rect x="31" y="32" width="2" height="1" fill="#73DACA" />
+                <rect x="33" y="33" width="1" height="1" fill="#73DACA" />
+                <rect x="34" y="32" width="2" height="1" fill="#73DACA" />
+              </g>
+              <!-- Speaking Open Mouth (alternates during .state-speaking) -->
+              <g class="mouth-talk">
+                <rect x="29" y="31" width="6" height="4" fill="#FF9E64" />
+                <rect x="30" y="32" width="4" height="2" fill="#F0EAD6" />
+              </g>
+            </g>
+          </g>
+
+          <!-- LAYER 7: Clear Glass Space Helmet Rim & Specular Highlights -->
+          <g id="mascot-helmet-glass">
+            <!-- Outer Helmet Pixel Rim -->
+            <rect x="17" y="9" width="30" height="1" fill="#a9e5dc" opacity="0.55" />
+            <rect x="15" y="10" width="2" height="2" fill="#a9e5dc" opacity="0.5" />
+            <rect x="47" y="10" width="2" height="2" fill="#a9e5dc" opacity="0.5" />
+            <rect x="13" y="15" width="1" height="24" fill="#a9e5dc" opacity="0.45" />
+            <rect x="50" y="15" width="1" height="24" fill="#a9e5dc" opacity="0.45" />
+            <rect x="14" y="12" width="1" height="3" fill="#a9e5dc" opacity="0.45" />
+            <rect x="49" y="12" width="1" height="3" fill="#a9e5dc" opacity="0.45" />
+            <rect x="14" y="39" width="2" height="2" fill="#a9e5dc" opacity="0.45" />
+            <rect x="48" y="39" width="2" height="2" fill="#a9e5dc" opacity="0.45" />
+            <!-- Crisp Glass Reflection Pixels -->
+            <rect x="16" y="14" width="2" height="4" fill="#e6fffb" opacity="0.55" />
+            <rect x="18" y="12" width="3" height="2" fill="#e6fffb" opacity="0.5" />
+            <rect x="16" y="20" width="1" height="2" fill="#e6fffb" opacity="0.4" />
+            <rect x="45" y="34" width="2" height="3" fill="#73DACA" opacity="0.28" />
+          </g>
+        </svg>
+      </div>
+    </main>
+
+    <!-- Bottom 16-Bit RPG Dialog Box & Controls -->
+    <footer id="rpg-dialog-box" aria-label="BiBi RPG Dialog">
+      <div class="rpg-nameplate">[ BIBI - SPACE CAT ]</div>
+
+      <div class="rpg-dialog-content">
+        <p id="rpg-dialog-text" aria-live="polite">
+          เมี้ยว~ ระบบสถานีอวกาศ BiBi พร้อมทำงานแล้ว! กดปุ่ม TALK เพื่อคุยด้วยเสียง หรือพิมพ์ข้อความด้านล่างได้เลย ✨
+        </p>
+        <span class="rpg-cursor" aria-hidden="true">▼</span>
+      </div>
+
+      <div class="rpg-action-bar">
+        <button id="btn-talk" type="button" class="pixel-btn pixel-btn-talk" aria-pressed="false">
+          <span class="talk-led" aria-hidden="true"></span>
+          <span class="btn-label">TALK</span>
+        </button>
+
+        <form id="text-input-form" class="rpg-input-form">
+          <label for="chat-text-input" class="sr-only">พิมพ์ข้อความถึง BiBi</label>
+          <input
+            id="chat-text-input"
+            type="text"
+            placeholder="พิมพ์คุยกับ BiBi..."
+            autocomplete="off"
+            enterkeyhint="send"
+          />
+          <button id="btn-send-text" type="submit" class="pixel-btn pixel-btn-send">
+            <span class="btn-label">SEND</span>
+          </button>
+        </form>
+      </div>
+    </footer>
+
+  </div><!-- /#app-container -->
+
+  <!-- Setup & Scene Diagnostic Modal (hidden by default via .hidden & aria-hidden="true") -->
+  <div
+    id="setup-modal"
+    class="modal-overlay hidden"
+    role="dialog"
+    aria-modal="true"
+    aria-hidden="true"
+    aria-labelledby="setup-modal-title"
+  >
+    <div class="rpg-modal-box">
+      <div class="rpg-modal-header">
+        <h2 id="setup-modal-title">[ SYSTEM SETUP ]</h2>
+        <button id="btn-close-setup" type="button" class="pixel-btn pixel-btn-close" aria-label="Close Setup">
+          X
+        </button>
+      </div>
+
+      <div class="rpg-modal-body">
+        <div class="setup-field">
+          <label for="input-proxy-url">GOOGLE APPS SCRIPT PROXY URL</label>
+          <input
+            id="input-proxy-url"
+            type="url"
+            placeholder="https://script.google.com/macros/s/.../exec"
+            autocomplete="off"
+            spellcheck="false"
+          />
+        </div>
+
+        <div class="setup-field">
+          <label for="input-pin">ACCESS PIN</label>
+          <input
+            id="input-pin"
+            type="password"
+            inputmode="numeric"
+            placeholder="••••"
+            autocomplete="off"
+          />
+        </div>
+
+        <div class="setup-divider"></div>
+
+        <div class="setup-field">
+          <span class="setup-section-label">SCENE &amp; WEATHER TEST</span>
+          <div class="scene-test-grid">
+            <button id="btn-test-day" type="button" class="pixel-btn pixel-btn-test" data-test-theme="day">
+              DAY
+            </button>
+            <button id="btn-test-sunset" type="button" class="pixel-btn pixel-btn-test" data-test-theme="sunset">
+              SUNSET
+            </button>
+            <button id="btn-test-night" type="button" class="pixel-btn pixel-btn-test" data-test-theme="night">
+              NIGHT
+            </button>
+            <button id="btn-test-auto" type="button" class="pixel-btn pixel-btn-test" data-test-theme="auto">
+              AUTO
+            </button>
+            <button id="btn-test-rain" type="button" class="pixel-btn pixel-btn-test" data-test-theme="rain">
+              RAIN
+            </button>
+            <button id="btn-test-sleep" type="button" class="pixel-btn pixel-btn-test" data-test-theme="sleep">
+              OLED SLEEP
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="rpg-modal-footer">
+        <button id="btn-save-setup" type="button" class="pixel-btn pixel-btn-primary">
+          SAVE CONFIG
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Required Script Load Order -->
+  <script defer src="js/widgets.js"></script>
+  <script defer src="js/voice.js"></script>
+  <script defer src="js/api-client.js"></script>
+  <script defer src="js/app.js"></script>
+</body>
+</html>
