@@ -335,235 +335,899 @@
       </div>
     </header>
 
-    <!-- Center Stage: Cat Space Robot Mascot -->
-    <main class="main-stage">
-      <div
-        id="mascot-container"
-        class="state-idle"
-        role="button"
-        tabindex="0"
-        aria-label="BiBi Cat Space Robot — แตะเพื่อทักทาย"
-        title="Tap BiBi!"
-      >
-        <div class="mascot-aura" aria-hidden="true"></div>
-
-        <!--
-          =====================================================================
-          MODULAR PLACEHOLDER SVG PIXEL ART: CAT SPACE ROBOT ("BiBi")
-          Grid: 64x64 pixel art with shape-rendering="crispEdges"
-          To upgrade or swap parts later, replace any <g id="..."> layer below:
-            - #mascot-thinking-bubble : Floating "..." thinking cloud
-            - #mascot-antenna         : Top signal stalk & blinking LED
-            - #mascot-body            : Robot torso, chest core, paws & tail
-            - #mascot-helmet-back     : Interior helmet backdrop
-            - #mascot-head            : Cat ears, robot head & OLED visor shell
-            - #mascot-face-idle       : Face container (#mascot-eyes + #mascot-mouth)
-            - #mascot-helmet-glass    : Clear space helmet dome & pixel highlights
-          =====================================================================
-        -->
-        <svg
-          id="mascot-svg"
-          viewBox="0 0 64 64"
-          width="128"
-          height="128"
-          shape-rendering="crispEdges"
-          xmlns="http://www.w3.org/2000/svg"
-          aria-hidden="true"
+    <!-- Middle Workspace: 16-Bit Menu Dock + Center Stage + Zen Desk Clock -->
+    <div class="workspace-stage">
+      <!-- 7-Module 16-Bit RPG Navigation Dock -->
+      <nav id="rpg-menu-dock" aria-label="BiBi Module Menu">
+        <button
+          id="menu-btn-chat"
+          type="button"
+          class="menu-dock-btn active"
+          data-module="chat"
+          aria-pressed="true"
+          title="Chat with BiBi"
         >
-          <!-- LAYER 1: Thinking Bubble (visible when #mascot-container.state-thinking) -->
-          <g id="mascot-thinking-bubble">
-            <!-- Trailing mini dots -->
-            <rect x="43" y="17" width="2" height="2" fill="#F0EAD6" />
-            <rect x="46" y="14" width="3" height="2" fill="#F0EAD6" />
-            <!-- Cloud outline & cream fill -->
-            <rect x="47" y="3" width="15" height="9" fill="#141e46" />
-            <rect x="49" y="2" width="11" height="11" fill="#141e46" />
-            <rect x="48" y="4" width="13" height="7" fill="#F0EAD6" />
-            <rect x="50" y="3" width="9" height="9" fill="#F0EAD6" />
-            <!-- Animated "..." Dots -->
-            <rect class="think-dot think-dot-1" x="50" y="6" width="2" height="2" fill="#141e46" />
-            <rect class="think-dot think-dot-2" x="54" y="6" width="2" height="2" fill="#141e46" />
-            <rect class="think-dot think-dot-3" x="58" y="6" width="2" height="2" fill="#141e46" />
-          </g>
-
-          <!-- LAYER 2: Blinking Antenna & LED -->
-          <g id="mascot-antenna">
-            <!-- Antenna Stem -->
-            <rect x="31" y="6" width="2" height="5" fill="#9aa5ce" />
-            <rect x="30" y="9" width="4" height="2" fill="#565f89" />
-            <!-- Antenna Halo (glows in .state-listening) -->
-            <rect class="antenna-halo" x="28" y="1" width="8" height="6" fill="#73DACA" opacity="0.22" />
-            <!-- LED Tip -->
-            <rect id="mascot-antenna-led" x="30" y="2" width="4" height="4" fill="#73DACA" />
-            <rect x="31" y="3" width="2" height="1" fill="#e6fffb" />
-          </g>
-
-          <!-- LAYER 3: Space Helmet Back Backdrop -->
-          <g id="mascot-helmet-back">
-            <rect x="15" y="12" width="34" height="29" fill="#141e46" />
-            <rect x="17" y="10" width="30" height="33" fill="#141e46" />
-            <rect x="14" y="15" width="36" height="24" fill="#1b264f" />
-          </g>
-
-          <!-- LAYER 4: Cat Space Robot Body, Paws, Chest Core & Tail -->
-          <g id="mascot-body">
-            <!-- Cute Robotic Cat Tail (Right Side) -->
-            <rect x="42" y="50" width="6" height="3" fill="#9aa5ce" />
-            <rect x="46" y="47" width="3" height="5" fill="#9aa5ce" />
-            <rect x="46" y="45" width="3" height="3" fill="#FF9E64" />
-
-            <!-- Space Suit Collar Ring -->
-            <rect x="20" y="40" width="24" height="3" fill="#41a6b5" />
-            <rect x="22" y="40" width="20" height="2" fill="#73DACA" />
-
-            <!-- Main Suit Torso -->
-            <rect x="21" y="43" width="22" height="13" fill="#1A1625" />
-            <rect x="22" y="43" width="20" height="12" fill="#F0EAD6" />
-            <rect x="22" y="53" width="20" height="2" fill="#c5bfd4" />
-
-            <!-- Chest Power Core Badge -->
-            <rect x="28" y="45" width="8" height="6" fill="#141e46" />
-            <rect x="29" y="46" width="6" height="4" fill="#FF9E64" />
-            <rect x="30" y="47" width="2" height="1" fill="#F0EAD6" />
-
-            <!-- Left & Right Robot Paws -->
-            <rect x="17" y="44" width="4" height="8" fill="#1A1625" />
-            <rect x="18" y="45" width="3" height="6" fill="#F0EAD6" />
-            <rect x="18" y="49" width="3" height="2" fill="#73DACA" />
-
-            <rect x="43" y="44" width="4" height="8" fill="#1A1625" />
-            <rect x="43" y="45" width="3" height="6" fill="#F0EAD6" />
-            <rect x="43" y="49" width="3" height="2" fill="#73DACA" />
-
-            <!-- Little Space Boots -->
-            <rect x="22" y="55" width="7" height="5" fill="#1A1625" />
-            <rect x="23" y="55" width="5" height="4" fill="#565f89" />
-            <rect x="23" y="58" width="5" height="1" fill="#73DACA" />
-
-            <rect x="35" y="55" width="7" height="5" fill="#1A1625" />
-            <rect x="36" y="55" width="5" height="4" fill="#565f89" />
-            <rect x="36" y="58" width="5" height="1" fill="#73DACA" />
-          </g>
-
-          <!-- LAYER 5: Cat Robot Head, Pointy Cat Ears & OLED Visor Frame -->
-          <g id="mascot-head">
-            <!-- Left Pixel Cat Ear -->
-            <rect x="19" y="14" width="6" height="7" fill="#F0EAD6" />
-            <rect x="20" y="13" width="4" height="2" fill="#F0EAD6" />
-            <rect x="21" y="16" width="3" height="4" fill="#FF9E64" />
-
-            <!-- Right Pixel Cat Ear -->
-            <rect x="39" y="14" width="6" height="7" fill="#F0EAD6" />
-            <rect x="40" y="13" width="4" height="2" fill="#F0EAD6" />
-            <rect x="40" y="16" width="3" height="4" fill="#FF9E64" />
-
-            <!-- Head Chassis -->
-            <rect x="18" y="19" width="28" height="21" fill="#F0EAD6" />
-            <rect x="17" y="21" width="30" height="17" fill="#F0EAD6" />
-            <rect x="18" y="38" width="28" height="2" fill="#c5bfd4" />
-
-            <!-- Dark OLED Visor Screen -->
-            <rect x="20" y="22" width="24" height="15" fill="#0D0B14" />
-            <rect x="21" y="21" width="22" height="1" fill="#293566" />
-          </g>
-
-          <!-- LAYER 6: Modular Face Screen (Eyes & Mouth Expressions) -->
-          <g id="mascot-face-idle">
-            <!-- Soft Pixel Cheek Blush -->
-            <rect x="21" y="31" width="3" height="2" fill="#FF9E64" opacity="0.65" />
-            <rect x="40" y="31" width="3" height="2" fill="#FF9E64" opacity="0.65" />
-
-            <!-- Pixel Eyes -->
-            <g id="mascot-eyes">
-              <!-- Left Eye -->
-              <g class="eye-open">
-                <rect x="24" y="26" width="4" height="4" fill="#73DACA" />
-                <rect x="25" y="27" width="1" height="1" fill="#e6fffb" />
-                <!-- Right Eye -->
-                <rect x="36" y="26" width="4" height="4" fill="#73DACA" />
-                <rect x="37" y="27" width="1" height="1" fill="#e6fffb" />
-              </g>
-              <!-- Happy/Blink Eye Line (used during blink or jump) -->
-              <g class="eye-happy">
-                <rect x="24" y="28" width="4" height="1" fill="#73DACA" />
-                <rect x="25" y="27" width="2" height="1" fill="#73DACA" />
-                <rect x="36" y="28" width="4" height="1" fill="#73DACA" />
-                <rect x="37" y="27" width="2" height="1" fill="#73DACA" />
-              </g>
-            </g>
-
-            <!-- Pixel Mouth -->
-            <g id="mascot-mouth">
-              <!-- Default Cozy ":3" Cat Mouth -->
-              <g class="mouth-idle">
-                <rect x="28" y="32" width="2" height="1" fill="#73DACA" />
-                <rect x="30" y="33" width="1" height="1" fill="#73DACA" />
-                <rect x="31" y="32" width="2" height="1" fill="#73DACA" />
-                <rect x="33" y="33" width="1" height="1" fill="#73DACA" />
-                <rect x="34" y="32" width="2" height="1" fill="#73DACA" />
-              </g>
-              <!-- Speaking Open Mouth (alternates during .state-speaking) -->
-              <g class="mouth-talk">
-                <rect x="29" y="31" width="6" height="4" fill="#FF9E64" />
-                <rect x="30" y="32" width="4" height="2" fill="#F0EAD6" />
-              </g>
-            </g>
-          </g>
-
-          <!-- LAYER 7: Clear Glass Space Helmet Rim & Specular Highlights -->
-          <g id="mascot-helmet-glass">
-            <!-- Outer Helmet Pixel Rim -->
-            <rect x="17" y="9" width="30" height="1" fill="#a9e5dc" opacity="0.55" />
-            <rect x="15" y="10" width="2" height="2" fill="#a9e5dc" opacity="0.5" />
-            <rect x="47" y="10" width="2" height="2" fill="#a9e5dc" opacity="0.5" />
-            <rect x="13" y="15" width="1" height="24" fill="#a9e5dc" opacity="0.45" />
-            <rect x="50" y="15" width="1" height="24" fill="#a9e5dc" opacity="0.45" />
-            <rect x="14" y="12" width="1" height="3" fill="#a9e5dc" opacity="0.45" />
-            <rect x="49" y="12" width="1" height="3" fill="#a9e5dc" opacity="0.45" />
-            <rect x="14" y="39" width="2" height="2" fill="#a9e5dc" opacity="0.45" />
-            <rect x="48" y="39" width="2" height="2" fill="#a9e5dc" opacity="0.45" />
-            <!-- Crisp Glass Reflection Pixels -->
-            <rect x="16" y="14" width="2" height="4" fill="#e6fffb" opacity="0.55" />
-            <rect x="18" y="12" width="3" height="2" fill="#e6fffb" opacity="0.5" />
-            <rect x="16" y="20" width="1" height="2" fill="#e6fffb" opacity="0.4" />
-            <rect x="45" y="34" width="2" height="3" fill="#73DACA" opacity="0.28" />
-          </g>
-        </svg>
-      </div>
-    </main>
-
-    <!-- Bottom 16-Bit RPG Dialog Box & Controls -->
-    <footer id="rpg-dialog-box" aria-label="BiBi RPG Dialog">
-      <div class="rpg-nameplate">[ BIBI - SPACE CAT ]</div>
-
-      <div class="rpg-dialog-content">
-        <p id="rpg-dialog-text" aria-live="polite">
-          เมี้ยว~ ระบบสถานีอวกาศ BiBi พร้อมทำงานแล้ว! กดปุ่ม TALK เพื่อคุยด้วยเสียง หรือพิมพ์ข้อความด้านล่างได้เลย ✨
-        </p>
-        <span class="rpg-cursor" aria-hidden="true">▼</span>
-      </div>
-
-      <div class="rpg-action-bar">
-        <button id="btn-talk" type="button" class="pixel-btn pixel-btn-talk" aria-pressed="false">
-          <span class="talk-led" aria-hidden="true"></span>
-          <span class="btn-label">TALK</span>
+          <svg class="menu-dock-icon" viewBox="0 0 12 12" shape-rendering="crispEdges" aria-hidden="true">
+            <rect x="1" y="2" width="10" height="7" fill="currentColor" />
+            <rect x="2" y="1" width="8" height="1" fill="currentColor" />
+            <rect x="3" y="9" width="3" height="1" fill="currentColor" />
+            <rect x="3" y="10" width="2" height="1" fill="currentColor" />
+            <rect x="3" y="5" width="1" height="1" fill="#0D0B14" />
+            <rect x="5" y="5" width="2" height="1" fill="#0D0B14" />
+            <rect x="8" y="5" width="1" height="1" fill="#0D0B14" />
+          </svg>
+          <span class="menu-dock-label">CHAT</span>
         </button>
 
-        <form id="text-input-form" class="rpg-input-form">
-          <label for="chat-text-input" class="sr-only">พิมพ์ข้อความถึง BiBi</label>
-          <input
-            id="chat-text-input"
-            type="text"
-            placeholder="พิมพ์คุยกับ BiBi..."
-            autocomplete="off"
-            enterkeyhint="send"
-          />
-          <button id="btn-send-text" type="submit" class="pixel-btn pixel-btn-send">
-            <span class="btn-label">SEND</span>
+        <button
+          id="menu-btn-quota"
+          type="button"
+          class="menu-dock-btn"
+          data-module="quota"
+          aria-pressed="false"
+          title="AI &amp; AGY Quota Radar"
+        >
+          <svg class="menu-dock-icon" viewBox="0 0 12 12" shape-rendering="crispEdges" aria-hidden="true">
+            <rect x="4" y="2" width="4" height="8" fill="#0D0B14" />
+            <rect x="2" y="3" width="8" height="6" fill="#0D0B14" />
+            <rect x="4" y="1" width="4" height="1" fill="currentColor" />
+            <rect x="2" y="2" width="2" height="1" fill="currentColor" />
+            <rect x="8" y="2" width="2" height="1" fill="currentColor" />
+            <rect x="1" y="3" width="1" height="6" fill="currentColor" />
+            <rect x="10" y="3" width="1" height="6" fill="currentColor" />
+            <rect x="2" y="9" width="2" height="1" fill="currentColor" />
+            <rect x="8" y="9" width="2" height="1" fill="currentColor" />
+            <rect x="4" y="10" width="4" height="1" fill="currentColor" />
+            <rect x="5" y="2" width="1" height="8" fill="#41a6b5" opacity="0.55" />
+            <rect x="2" y="5" width="8" height="1" fill="#41a6b5" opacity="0.55" />
+            <rect x="5" y="5" width="2" height="2" fill="#73DACA" />
+            <rect x="7" y="4" width="1" height="1" fill="#73DACA" />
+            <rect x="8" y="3" width="1" height="1" fill="#73DACA" />
+            <rect x="3" y="3" width="1" height="1" fill="#FF9E64" />
+            <rect x="7" y="7" width="2" height="1" fill="#FF9E64" />
+          </svg>
+          <span class="menu-dock-label">QUOTA</span>
+          <span id="menu-quota-badge" class="menu-badge hidden"></span>
+        </button>
+
+        <button
+          id="menu-btn-focus"
+          type="button"
+          class="menu-dock-btn"
+          data-module="focus"
+          aria-pressed="false"
+          title="Pomodoro Focus Timer"
+        >
+          <svg class="menu-dock-icon" viewBox="0 0 12 12" shape-rendering="crispEdges" aria-hidden="true">
+            <rect x="4" y="1" width="4" height="1" fill="#FF9E64" />
+            <rect x="3" y="3" width="6" height="7" fill="currentColor" />
+            <rect x="2" y="4" width="8" height="5" fill="currentColor" />
+            <rect x="4" y="4" width="4" height="5" fill="#0D0B14" />
+            <rect x="5" y="5" width="1" height="2" fill="#FF9E64" />
+            <rect x="6" y="7" width="2" height="1" fill="#73DACA" />
+          </svg>
+          <span class="menu-dock-label">FOCUS</span>
+          <span id="menu-focus-badge" class="menu-badge hidden"></span>
+        </button>
+
+        <button
+          id="menu-btn-quests"
+          type="button"
+          class="menu-dock-btn"
+          data-module="quests"
+          aria-pressed="false"
+          title="RPG Quest Log"
+        >
+          <svg class="menu-dock-icon" viewBox="0 0 12 12" shape-rendering="crispEdges" aria-hidden="true">
+            <rect x="2" y="1" width="8" height="2" fill="#FF9E64" />
+            <rect x="3" y="3" width="6" height="6" fill="currentColor" />
+            <rect x="2" y="9" width="8" height="2" fill="#FF9E64" />
+            <rect x="4" y="5" width="4" height="1" fill="#0D0B14" />
+            <rect x="4" y="7" width="3" height="1" fill="#0D0B14" />
+          </svg>
+          <span class="menu-dock-label">QUEST</span>
+        </button>
+
+        <button
+          id="menu-btn-mixer"
+          type="button"
+          class="menu-dock-btn"
+          data-module="mixer"
+          aria-pressed="false"
+          title="Lo-Fi Sound Mixer"
+        >
+          <svg class="menu-dock-icon" viewBox="0 0 12 12" shape-rendering="crispEdges" aria-hidden="true">
+            <rect x="4" y="2" width="6" height="2" fill="#FF9E64" />
+            <rect x="4" y="4" width="1" height="5" fill="currentColor" />
+            <rect x="9" y="4" width="1" height="4" fill="currentColor" />
+            <rect x="2" y="8" width="3" height="3" fill="currentColor" />
+            <rect x="7" y="7" width="3" height="3" fill="currentColor" />
+          </svg>
+          <span class="menu-dock-label">MIXER</span>
+        </button>
+
+        <button
+          id="menu-btn-pet"
+          type="button"
+          class="menu-dock-btn"
+          data-module="pet"
+          aria-pressed="false"
+          title="Pet Care &amp; Fortune"
+        >
+          <svg class="menu-dock-icon" viewBox="0 0 12 12" shape-rendering="crispEdges" aria-hidden="true">
+            <rect x="2" y="3" width="3" height="3" fill="#FF9E64" />
+            <rect x="7" y="3" width="3" height="3" fill="#FF9E64" />
+            <rect x="1" y="4" width="10" height="3" fill="currentColor" />
+            <rect x="2" y="7" width="8" height="2" fill="currentColor" />
+            <rect x="4" y="9" width="4" height="1" fill="currentColor" />
+            <rect x="5" y="10" width="2" height="1" fill="currentColor" />
+          </svg>
+          <span class="menu-dock-label">PET</span>
+        </button>
+
+        <button
+          id="menu-btn-zen"
+          type="button"
+          class="menu-dock-btn"
+          data-module="zen"
+          aria-pressed="false"
+          title="Zen Desk Clock"
+        >
+          <svg class="menu-dock-icon" viewBox="0 0 12 12" shape-rendering="crispEdges" aria-hidden="true">
+            <rect x="5" y="2" width="4" height="1" fill="currentColor" />
+            <rect x="3" y="3" width="3" height="2" fill="currentColor" />
+            <rect x="2" y="5" width="3" height="3" fill="currentColor" />
+            <rect x="3" y="8" width="3" height="2" fill="currentColor" />
+            <rect x="5" y="9" width="4" height="1" fill="currentColor" />
+            <rect x="8" y="4" width="2" height="1" fill="#FF9E64" />
+            <rect x="9" y="3" width="1" height="3" fill="#FF9E64" />
+          </svg>
+          <span class="menu-dock-label">ZEN</span>
+        </button>
+      </nav>
+
+      <!-- Center Stage: Cat Space Robot Mascot -->
+      <main class="main-stage">
+        <div
+          id="mascot-container"
+          class="state-idle"
+          role="button"
+          tabindex="0"
+          aria-label="BiBi Cat Space Robot — แตะเพื่อทักทาย"
+          title="Tap BiBi!"
+        >
+          <div class="mascot-aura" aria-hidden="true"></div>
+
+          <!--
+            =====================================================================
+            MODULAR SVG PIXEL ART: CAT SPACE ROBOT ("BiBi") + POSE PROPS
+            Grid: 64x64 pixel art with shape-rendering="crispEdges"
+            =====================================================================
+          -->
+          <svg
+            id="mascot-svg"
+            viewBox="0 0 64 64"
+            width="128"
+            height="128"
+            shape-rendering="crispEdges"
+            xmlns="http://www.w3.org/2000/svg"
+            aria-hidden="true"
+          >
+            <!-- POSE PROP (BACK): Soft Cozy Cloud Cushion for .pose-zen -->
+            <g id="prop-zen-cushion">
+              <rect x="13" y="61" width="38" height="2" fill="#141e46" />
+              <rect x="11" y="58" width="42" height="3" fill="#292e42" />
+              <rect x="12" y="56" width="40" height="5" fill="#413a6e" />
+              <rect x="14" y="54" width="36" height="5" fill="#565f89" />
+              <rect x="16" y="54" width="12" height="3" fill="#bb9af7" opacity="0.85" />
+              <rect x="26" y="53" width="12" height="4" fill="#F0EAD6" opacity="0.9" />
+              <rect x="36" y="54" width="12" height="3" fill="#bb9af7" opacity="0.85" />
+              <rect x="18" y="54" width="28" height="2" fill="#F0EAD6" />
+              <rect x="10" y="58" width="2" height="3" fill="#73DACA" />
+              <rect x="52" y="58" width="2" height="3" fill="#73DACA" />
+              <rect x="31" y="59" width="2" height="2" fill="#FF9E64" />
+            </g>
+
+            <!-- LAYER 1: Thinking Bubble (visible when #mascot-container.state-thinking) -->
+            <g id="mascot-thinking-bubble">
+              <!-- Trailing mini dots -->
+              <rect x="43" y="17" width="2" height="2" fill="#F0EAD6" />
+              <rect x="46" y="14" width="3" height="2" fill="#F0EAD6" />
+              <!-- Cloud outline & cream fill -->
+              <rect x="47" y="3" width="15" height="9" fill="#141e46" />
+              <rect x="49" y="2" width="11" height="11" fill="#141e46" />
+              <rect x="48" y="4" width="13" height="7" fill="#F0EAD6" />
+              <rect x="50" y="3" width="9" height="9" fill="#F0EAD6" />
+              <!-- Animated "..." Dots -->
+              <rect class="think-dot think-dot-1" x="50" y="6" width="2" height="2" fill="#141e46" />
+              <rect class="think-dot think-dot-2" x="54" y="6" width="2" height="2" fill="#141e46" />
+              <rect class="think-dot think-dot-3" x="58" y="6" width="2" height="2" fill="#141e46" />
+            </g>
+
+            <!-- LAYER 2: Blinking Antenna & LED -->
+            <g id="mascot-antenna">
+              <!-- Antenna Stem -->
+              <rect x="31" y="6" width="2" height="5" fill="#9aa5ce" />
+              <rect x="30" y="9" width="4" height="2" fill="#565f89" />
+              <!-- Antenna Halo (glows in .state-listening) -->
+              <rect class="antenna-halo" x="28" y="1" width="8" height="6" fill="#73DACA" opacity="0.22" />
+              <!-- LED Tip -->
+              <rect id="mascot-antenna-led" x="30" y="2" width="4" height="4" fill="#73DACA" />
+              <rect x="31" y="3" width="2" height="1" fill="#e6fffb" />
+            </g>
+
+            <!-- LAYER 3: Space Helmet Back Backdrop -->
+            <g id="mascot-helmet-back">
+              <rect x="15" y="12" width="34" height="29" fill="#141e46" />
+              <rect x="17" y="10" width="30" height="33" fill="#141e46" />
+              <rect x="14" y="15" width="36" height="24" fill="#1b264f" />
+            </g>
+
+            <!-- LAYER 4: Cat Space Robot Body, Paws, Chest Core & Tail -->
+            <g id="mascot-body">
+              <!-- Cute Robotic Cat Tail (Right Side) -->
+              <rect x="42" y="50" width="6" height="3" fill="#9aa5ce" />
+              <rect x="46" y="47" width="3" height="5" fill="#9aa5ce" />
+              <rect x="46" y="45" width="3" height="3" fill="#FF9E64" />
+
+              <!-- Space Suit Collar Ring -->
+              <rect x="20" y="40" width="24" height="3" fill="#41a6b5" />
+              <rect x="22" y="40" width="20" height="2" fill="#73DACA" />
+
+              <!-- Main Suit Torso -->
+              <rect x="21" y="43" width="22" height="13" fill="#1A1625" />
+              <rect x="22" y="43" width="20" height="12" fill="#F0EAD6" />
+              <rect x="22" y="53" width="20" height="2" fill="#c5bfd4" />
+
+              <!-- Chest Power Core Badge -->
+              <rect x="28" y="45" width="8" height="6" fill="#141e46" />
+              <rect x="29" y="46" width="6" height="4" fill="#FF9E64" />
+              <rect x="30" y="47" width="2" height="1" fill="#F0EAD6" />
+
+              <!-- Left & Right Robot Paws -->
+              <rect x="17" y="44" width="4" height="8" fill="#1A1625" />
+              <rect x="18" y="45" width="3" height="6" fill="#F0EAD6" />
+              <rect x="18" y="49" width="3" height="2" fill="#73DACA" />
+
+              <rect x="43" y="44" width="4" height="8" fill="#1A1625" />
+              <rect x="43" y="45" width="3" height="6" fill="#F0EAD6" />
+              <rect x="43" y="49" width="3" height="2" fill="#73DACA" />
+
+              <!-- Little Space Boots -->
+              <rect x="22" y="55" width="7" height="5" fill="#1A1625" />
+              <rect x="23" y="55" width="5" height="4" fill="#565f89" />
+              <rect x="23" y="58" width="5" height="1" fill="#73DACA" />
+
+              <rect x="35" y="55" width="7" height="5" fill="#1A1625" />
+              <rect x="36" y="55" width="5" height="4" fill="#565f89" />
+              <rect x="36" y="58" width="5" height="1" fill="#73DACA" />
+            </g>
+
+            <!-- LAYER 5: Cat Robot Head, Pointy Cat Ears & OLED Visor Frame -->
+            <g id="mascot-head">
+              <!-- Left Pixel Cat Ear -->
+              <rect x="19" y="14" width="6" height="7" fill="#F0EAD6" />
+              <rect x="20" y="13" width="4" height="2" fill="#F0EAD6" />
+              <rect x="21" y="16" width="3" height="4" fill="#FF9E64" />
+
+              <!-- Right Pixel Cat Ear -->
+              <rect x="39" y="14" width="6" height="7" fill="#F0EAD6" />
+              <rect x="40" y="13" width="4" height="2" fill="#F0EAD6" />
+              <rect x="40" y="16" width="3" height="4" fill="#FF9E64" />
+
+              <!-- Head Chassis -->
+              <rect x="18" y="19" width="28" height="21" fill="#F0EAD6" />
+              <rect x="17" y="21" width="30" height="17" fill="#F0EAD6" />
+              <rect x="18" y="38" width="28" height="2" fill="#c5bfd4" />
+
+              <!-- Dark OLED Visor Screen -->
+              <rect x="20" y="22" width="24" height="15" fill="#0D0B14" />
+              <rect x="21" y="21" width="22" height="1" fill="#293566" />
+            </g>
+
+            <!-- LAYER 6: Modular Face Screen (Eyes & Mouth Expressions) -->
+            <g id="mascot-face-idle">
+              <!-- Soft Pixel Cheek Blush -->
+              <rect x="21" y="31" width="3" height="2" fill="#FF9E64" opacity="0.65" />
+              <rect x="40" y="31" width="3" height="2" fill="#FF9E64" opacity="0.65" />
+
+              <!-- Pixel Eyes -->
+              <g id="mascot-eyes">
+                <!-- Default Open Eyes -->
+                <g class="eye-open">
+                  <rect x="24" y="26" width="4" height="4" fill="#73DACA" />
+                  <rect x="25" y="27" width="1" height="1" fill="#e6fffb" />
+                  <rect x="36" y="26" width="4" height="4" fill="#73DACA" />
+                  <rect x="37" y="27" width="1" height="1" fill="#e6fffb" />
+                </g>
+                <!-- Happy/Blink Eye Line -->
+                <g class="eye-happy">
+                  <rect x="24" y="28" width="4" height="1" fill="#73DACA" />
+                  <rect x="25" y="27" width="2" height="1" fill="#73DACA" />
+                  <rect x="36" y="28" width="4" height="1" fill="#73DACA" />
+                  <rect x="37" y="27" width="2" height="1" fill="#73DACA" />
+                </g>
+                <!-- Concentrated Focus Visor Eyes -->
+                <g class="eye-focus">
+                  <rect x="24" y="27" width="4" height="3" fill="#73DACA" />
+                  <rect x="24" y="26" width="3" height="1" fill="#73DACA" />
+                  <rect x="25" y="27" width="1" height="1" fill="#e6fffb" />
+                  <rect x="36" y="27" width="4" height="3" fill="#73DACA" />
+                  <rect x="37" y="26" width="3" height="1" fill="#73DACA" />
+                  <rect x="38" y="27" width="1" height="1" fill="#e6fffb" />
+                </g>
+                <!-- Sparkly Pixel Star Eyes -->
+                <g class="eye-star">
+                  <rect x="25" y="25" width="2" height="5" fill="#FF9E64" />
+                  <rect x="23" y="27" width="6" height="1" fill="#FF9E64" />
+                  <rect x="24" y="26" width="4" height="3" fill="#73DACA" opacity="0.6" />
+                  <rect x="25" y="27" width="2" height="1" fill="#F0EAD6" />
+                  <rect x="25" y="26" width="1" height="1" fill="#e6fffb" />
+                  <rect x="37" y="25" width="2" height="5" fill="#FF9E64" />
+                  <rect x="35" y="27" width="6" height="1" fill="#FF9E64" />
+                  <rect x="36" y="26" width="4" height="3" fill="#73DACA" opacity="0.6" />
+                  <rect x="37" y="27" width="2" height="1" fill="#F0EAD6" />
+                  <rect x="38" y="26" width="1" height="1" fill="#e6fffb" />
+                </g>
+                <!-- Peaceful Sleeping Eyes -->
+                <g class="eye-sleep">
+                  <rect x="24" y="28" width="4" height="1" fill="#73DACA" />
+                  <rect x="23" y="27" width="1" height="1" fill="#9aa5ce" />
+                  <rect x="28" y="27" width="1" height="1" fill="#9aa5ce" />
+                  <rect x="36" y="28" width="4" height="1" fill="#73DACA" />
+                  <rect x="35" y="27" width="1" height="1" fill="#9aa5ce" />
+                  <rect x="40" y="27" width="1" height="1" fill="#9aa5ce" />
+                </g>
+              </g>
+
+              <!-- Pixel Mouth -->
+              <g id="mascot-mouth">
+                <!-- Default Cozy ":3" Cat Mouth -->
+                <g class="mouth-idle">
+                  <rect x="28" y="32" width="2" height="1" fill="#73DACA" />
+                  <rect x="30" y="33" width="1" height="1" fill="#73DACA" />
+                  <rect x="31" y="32" width="2" height="1" fill="#73DACA" />
+                  <rect x="33" y="33" width="1" height="1" fill="#73DACA" />
+                  <rect x="34" y="32" width="2" height="1" fill="#73DACA" />
+                </g>
+                <!-- Speaking Open Mouth -->
+                <g class="mouth-talk">
+                  <rect x="29" y="31" width="6" height="4" fill="#FF9E64" />
+                  <rect x="30" y="32" width="4" height="2" fill="#F0EAD6" />
+                </g>
+                <!-- Happy Munching Mouth -->
+                <g class="mouth-munch">
+                  <rect x="29" y="31" width="6" height="3" fill="#FF9E64" />
+                  <rect x="30" y="31" width="4" height="1" fill="#F0EAD6" />
+                  <rect x="30" y="33" width="4" height="1" fill="#ff7aa2" />
+                  <rect x="28" y="31" width="1" height="1" fill="#73DACA" />
+                  <rect x="35" y="31" width="1" height="1" fill="#73DACA" />
+                </g>
+              </g>
+            </g>
+
+            <!-- POSE PROP (VISOR): Cyber Reading Glasses for .pose-focus -->
+            <g id="prop-focus-glasses">
+              <rect x="20" y="26" width="2" height="1" fill="#FF9E64" />
+              <rect x="42" y="26" width="2" height="1" fill="#FF9E64" />
+              <rect x="22" y="25" width="7" height="1" fill="#FF9E64" />
+              <rect x="22" y="30" width="7" height="1" fill="#FF9E64" />
+              <rect x="22" y="26" width="1" height="4" fill="#FF9E64" />
+              <rect x="28" y="26" width="1" height="4" fill="#FF9E64" />
+              <rect x="23" y="26" width="5" height="4" fill="#73DACA" opacity="0.22" />
+              <rect x="23" y="26" width="1" height="2" fill="#e6fffb" opacity="0.7" />
+              <rect x="29" y="27" width="6" height="1" fill="#FF9E64" />
+              <rect x="35" y="25" width="7" height="1" fill="#FF9E64" />
+              <rect x="35" y="30" width="7" height="1" fill="#FF9E64" />
+              <rect x="35" y="26" width="1" height="4" fill="#FF9E64" />
+              <rect x="41" y="26" width="1" height="4" fill="#FF9E64" />
+              <rect x="36" y="26" width="5" height="4" fill="#73DACA" opacity="0.22" />
+              <rect x="36" y="26" width="1" height="2" fill="#e6fffb" opacity="0.7" />
+            </g>
+
+            <!-- POSE PROP (VISOR): 16-Bit Sci-Fi Scouter for .pose-quota -->
+            <g id="prop-quota-scouter">
+              <!-- Earpiece Frame & Connector -->
+              <rect x="44" y="24" width="4" height="7" fill="#141e46" />
+              <rect x="45" y="25" width="3" height="5" fill="#565f89" />
+              <rect x="46" y="23" width="2" height="2" fill="#F0EAD6" />
+              <rect x="46" y="27" width="1" height="2" fill="#FF9E64" />
+              <rect x="42" y="26" width="3" height="2" fill="#9aa5ce" />
+              <!-- Monocle Frame -->
+              <rect x="34" y="24" width="8" height="1" fill="#9aa5ce" />
+              <rect x="34" y="31" width="8" height="1" fill="#9aa5ce" />
+              <rect x="33" y="25" width="1" height="6" fill="#565f89" />
+              <rect x="42" y="25" width="1" height="6" fill="#9aa5ce" />
+              <!-- Translucent Scouter Lens -->
+              <rect class="scouter-lens" x="34" y="25" width="8" height="6" fill="#73DACA" opacity="0.34" />
+              <rect class="scouter-lens scouter-lens-rim" x="34" y="25" width="8" height="1" fill="#73DACA" opacity="0.6" />
+              <rect class="scouter-lens scouter-lens-rim" x="34" y="30" width="8" height="1" fill="#73DACA" opacity="0.48" />
+              <rect x="35" y="26" width="1" height="2" fill="#e6fffb" opacity="0.65" />
+              <!-- Pixel Targeting Reticle -->
+              <rect x="34" y="25" width="1" height="1" fill="#e6fffb" opacity="0.85" />
+              <rect x="41" y="25" width="1" height="1" fill="#e6fffb" opacity="0.85" />
+              <rect x="34" y="30" width="1" height="1" fill="#e6fffb" opacity="0.85" />
+              <rect x="41" y="30" width="1" height="1" fill="#e6fffb" opacity="0.85" />
+              <rect x="38" y="25" width="1" height="1" fill="#FF9E64" />
+              <rect x="38" y="30" width="1" height="1" fill="#FF9E64" />
+              <rect x="35" y="28" width="1" height="1" fill="#FF9E64" />
+              <rect x="40" y="28" width="1" height="1" fill="#FF9E64" />
+            </g>
+
+            <!-- LAYER 7: Clear Glass Space Helmet Rim & Specular Highlights -->
+            <g id="mascot-helmet-glass">
+              <!-- Outer Helmet Pixel Rim -->
+              <rect x="17" y="9" width="30" height="1" fill="#a9e5dc" opacity="0.55" />
+              <rect x="15" y="10" width="2" height="2" fill="#a9e5dc" opacity="0.5" />
+              <rect x="47" y="10" width="2" height="2" fill="#a9e5dc" opacity="0.5" />
+              <rect x="13" y="15" width="1" height="24" fill="#a9e5dc" opacity="0.45" />
+              <rect x="50" y="15" width="1" height="24" fill="#a9e5dc" opacity="0.45" />
+              <rect x="14" y="12" width="1" height="3" fill="#a9e5dc" opacity="0.45" />
+              <rect x="49" y="12" width="1" height="3" fill="#a9e5dc" opacity="0.45" />
+              <rect x="14" y="39" width="2" height="2" fill="#a9e5dc" opacity="0.45" />
+              <rect x="48" y="39" width="2" height="2" fill="#a9e5dc" opacity="0.45" />
+              <!-- Crisp Glass Reflection Pixels -->
+              <rect x="16" y="14" width="2" height="4" fill="#e6fffb" opacity="0.55" />
+              <rect x="18" y="12" width="3" height="2" fill="#e6fffb" opacity="0.5" />
+              <rect x="16" y="20" width="1" height="2" fill="#e6fffb" opacity="0.4" />
+              <rect x="45" y="34" width="2" height="3" fill="#73DACA" opacity="0.28" />
+            </g>
+
+            <!-- POSE PROP: Floating Holographic Book/Laptop for .pose-focus -->
+            <g id="prop-focus-holobook">
+              <rect x="21" y="45" width="22" height="11" fill="#73DACA" opacity="0.2" />
+              <rect x="22" y="46" width="20" height="9" fill="#141e46" />
+              <rect x="22" y="46" width="20" height="1" fill="#73DACA" />
+              <rect x="22" y="54" width="20" height="1" fill="#73DACA" />
+              <rect x="22" y="47" width="1" height="7" fill="#73DACA" />
+              <rect x="41" y="47" width="1" height="7" fill="#73DACA" />
+              <rect x="31" y="47" width="2" height="7" fill="#41a6b5" />
+              <rect x="24" y="48" width="5" height="1" fill="#e6fffb" />
+              <rect x="24" y="50" width="6" height="1" fill="#73DACA" />
+              <rect x="24" y="52" width="4" height="1" fill="#FF9E64" />
+              <rect x="34" y="48" width="5" height="1" fill="#73DACA" />
+              <rect x="34" y="50" width="4" height="1" fill="#e6fffb" />
+              <rect x="34" y="52" width="6" height="1" fill="#73DACA" />
+              <rect x="24" y="56" width="16" height="2" fill="#73DACA" opacity="0.78" />
+            </g>
+
+            <!-- POSE PROP: Cozy Steaming Pixel Cocoa Mug for .pose-focus-break -->
+            <g id="prop-break-mug">
+              <g class="break-mug-steam">
+                <rect x="12" y="38" width="1" height="3" fill="#F0EAD6" opacity="0.7" />
+                <rect x="15" y="36" width="1" height="3" fill="#F0EAD6" opacity="0.6" />
+                <rect x="13" y="34" width="1" height="2" fill="#73DACA" opacity="0.55" />
+              </g>
+              <rect x="10" y="42" width="9" height="9" fill="#141e46" />
+              <rect x="11" y="43" width="7" height="7" fill="#F0EAD6" />
+              <rect x="11" y="43" width="7" height="2" fill="#FF9E64" />
+              <rect x="12" y="47" width="5" height="2" fill="#73DACA" />
+              <rect x="8" y="44" width="2" height="5" fill="#F0EAD6" />
+              <rect x="9" y="45" width="1" height="3" fill="#141e46" />
+            </g>
+
+            <!-- POSE PROP: Golden RPG Star Headband + Quest Scroll & Feather Quill for .pose-quests -->
+            <g id="prop-quest-scroll">
+              <!-- Golden Headband & Center Star Crest -->
+              <rect x="18" y="19" width="28" height="2" fill="#FF9E64" />
+              <rect x="20" y="19" width="24" height="1" fill="#ffd166" />
+              <rect x="30" y="16" width="4" height="5" fill="#141e46" />
+              <rect x="31" y="17" width="2" height="3" fill="#ffd166" />
+              <rect x="30" y="18" width="4" height="1" fill="#ffd166" />
+              <rect x="31" y="18" width="2" height="1" fill="#F0EAD6" />
+              <!-- Quest Scroll & Feather Quill -->
+              <rect x="8" y="39" width="10" height="2" fill="#FF9E64" />
+              <rect x="8" y="51" width="10" height="2" fill="#FF9E64" />
+              <rect x="9" y="41" width="8" height="10" fill="#F0EAD6" />
+              <rect x="10" y="43" width="5" height="1" fill="#141e46" />
+              <rect x="10" y="45" width="6" height="1" fill="#565f89" />
+              <rect x="10" y="47" width="4" height="1" fill="#565f89" />
+              <rect x="14" y="48" width="2" height="2" fill="#FF9E64" />
+              <rect x="16" y="41" width="1" height="4" fill="#F0EAD6" />
+              <rect x="17" y="37" width="2" height="5" fill="#73DACA" />
+              <rect x="18" y="34" width="2" height="4" fill="#e6fffb" />
+            </g>
+
+            <!-- POSE PROP: Retro 16-Bit Pixel DJ Headphones for .pose-mixer -->
+            <g id="prop-mixer-headphones">
+              <!-- Headband Arch -->
+              <rect x="13" y="14" width="2" height="7" fill="#565f89" />
+              <rect x="49" y="14" width="2" height="7" fill="#565f89" />
+              <rect x="14" y="10" width="3" height="4" fill="#73DACA" />
+              <rect x="47" y="10" width="3" height="4" fill="#73DACA" />
+              <rect x="17" y="8" width="30" height="2" fill="#FF9E64" />
+              <rect x="20" y="7" width="24" height="2" fill="#565f89" />
+              <!-- Left DJ Earcup -->
+              <rect x="9" y="20" width="5" height="13" fill="#141e46" />
+              <rect x="8" y="22" width="5" height="9" fill="#293566" />
+              <rect x="9" y="23" width="3" height="7" fill="#FF9E64" />
+              <rect x="10" y="25" width="2" height="3" fill="#73DACA" />
+              <rect x="13" y="21" width="2" height="11" fill="#F0EAD6" />
+              <!-- Right DJ Earcup -->
+              <rect x="50" y="20" width="5" height="13" fill="#141e46" />
+              <rect x="51" y="22" width="5" height="9" fill="#293566" />
+              <rect x="52" y="23" width="3" height="7" fill="#FF9E64" />
+              <rect x="52" y="25" width="2" height="3" fill="#73DACA" />
+              <rect x="49" y="21" width="2" height="11" fill="#F0EAD6" />
+            </g>
+
+            <!-- POSE PROP: Floating Pixel Musical Notes for .pose-mixer -->
+            <g id="prop-mixer-notes">
+              <g class="mixer-note-a" fill="#73DACA">
+                <rect x="6" y="12" width="3" height="3" />
+                <rect x="8" y="7" width="1" height="6" />
+                <rect x="9" y="7" width="2" height="2" />
+                <rect x="10" y="9" width="1" height="2" />
+              </g>
+              <g class="mixer-note-b" fill="#FF9E64">
+                <rect x="54" y="5" width="6" height="2" />
+                <rect x="54" y="7" width="1" height="6" />
+                <rect x="52" y="11" width="3" height="3" />
+                <rect x="59" y="7" width="1" height="5" />
+                <rect x="57" y="10" width="3" height="3" />
+              </g>
+            </g>
+
+            <!-- POSE PROP: Pet Care & Fortune Items for .pose-pet -->
+            <g id="prop-pet-items">
+              <!-- Rosy Pixel Hearts -->
+              <g class="pet-item-hearts">
+                <rect x="7" y="19" width="2" height="2" fill="#ff7aa2" />
+                <rect x="10" y="19" width="2" height="2" fill="#ff7aa2" />
+                <rect x="7" y="20" width="5" height="2" fill="#ff7aa2" />
+                <rect x="8" y="22" width="3" height="1" fill="#ff7aa2" />
+                <rect x="9" y="23" width="1" height="1" fill="#ff7aa2" />
+
+                <rect x="52" y="21" width="2" height="2" fill="#FF9E64" />
+                <rect x="55" y="21" width="2" height="2" fill="#FF9E64" />
+                <rect x="52" y="22" width="5" height="2" fill="#FF9E64" />
+                <rect x="53" y="24" width="3" height="1" fill="#FF9E64" />
+                <rect x="54" y="25" width="1" height="1" fill="#FF9E64" />
+              </g>
+              <!-- Cute Pixel Space-Fish Snack (shown when .pet-eating) -->
+              <g class="pet-item-snack">
+                <rect x="34" y="35" width="6" height="4" fill="#73DACA" />
+                <rect x="33" y="36" width="1" height="2" fill="#73DACA" />
+                <rect x="40" y="36" width="1" height="2" fill="#FF9E64" />
+                <rect x="41" y="35" width="2" height="4" fill="#FF9E64" />
+                <rect x="36" y="34" width="2" height="1" fill="#FF9E64" />
+                <rect x="35" y="36" width="1" height="1" fill="#0D0B14" />
+                <rect x="37" y="36" width="2" height="2" fill="#e6fffb" />
+                <rect x="31" y="36" width="1" height="1" fill="#F0EAD6" />
+              </g>
+              <!-- Glowing Star Crystal Fortune Orb (shown when .pet-fortune) -->
+              <g class="pet-item-orb">
+                <rect x="25" y="42" width="14" height="12" fill="#bb9af7" opacity="0.28" />
+                <rect x="27" y="43" width="10" height="9" fill="#413a6e" />
+                <rect x="26" y="45" width="12" height="5" fill="#73DACA" opacity="0.72" />
+                <rect x="28" y="44" width="8" height="7" fill="#bb9af7" />
+                <rect x="31" y="45" width="2" height="5" fill="#e6fffb" />
+                <rect x="29" y="47" width="6" height="1" fill="#e6fffb" />
+                <rect x="31" y="47" width="2" height="1" fill="#FF9E64" />
+                <rect x="28" y="52" width="8" height="2" fill="#FF9E64" />
+                <rect x="27" y="54" width="10" height="2" fill="#141e46" />
+                <rect x="28" y="54" width="8" height="1" fill="#ffd166" />
+              </g>
+            </g>
+
+            <!-- POSE PROP: Drifting Pixel Zzz for .pose-zen -->
+            <g id="prop-zen-zzz">
+              <g class="zen-z-1" fill="#73DACA">
+                <rect x="44" y="13" width="3" height="1" />
+                <rect x="45" y="14" width="1" height="1" />
+                <rect x="44" y="15" width="3" height="1" />
+              </g>
+              <g class="zen-z-2" fill="#bb9af7">
+                <rect x="49" y="8" width="4" height="1" />
+                <rect x="51" y="9" width="1" height="1" />
+                <rect x="50" y="10" width="1" height="1" />
+                <rect x="49" y="11" width="4" height="1" />
+              </g>
+              <g class="zen-z-3" fill="#F0EAD6">
+                <rect x="55" y="2" width="5" height="1" />
+                <rect x="58" y="3" width="1" height="1" />
+                <rect x="57" y="4" width="1" height="1" />
+                <rect x="56" y="5" width="1" height="1" />
+                <rect x="55" y="6" width="5" height="1" />
+              </g>
+            </g>
+
+            <!-- POSE PROP: Floating 3-Bar Holographic AI Telemetry Readout for .pose-quota -->
+            <g id="prop-quota-holochart">
+              <rect x="20" y="43" width="24" height="13" fill="#73DACA" opacity="0.18" />
+              <rect x="21" y="44" width="22" height="12" fill="#141e46" />
+              <rect x="21" y="44" width="22" height="1" fill="#73DACA" />
+              <rect x="21" y="55" width="22" height="1" fill="#73DACA" />
+              <rect x="21" y="45" width="1" height="10" fill="#73DACA" />
+              <rect x="42" y="45" width="1" height="10" fill="#73DACA" />
+              <!-- Bar 1 (Mint Telemetry) -->
+              <rect x="23" y="46" width="2" height="2" fill="#e6fffb" />
+              <rect x="26" y="46" width="14" height="2" fill="#0D0B14" />
+              <rect x="26" y="46" width="12" height="2" fill="#73DACA" />
+              <!-- Bar 2 (Mint Telemetry) -->
+              <rect x="23" y="49" width="2" height="2" fill="#e6fffb" />
+              <rect x="26" y="49" width="14" height="2" fill="#0D0B14" />
+              <rect x="26" y="49" width="9" height="2" fill="#73DACA" />
+              <!-- Bar 3 (Amber Telemetry) -->
+              <rect x="23" y="52" width="2" height="2" fill="#FF9E64" />
+              <rect x="26" y="52" width="14" height="2" fill="#0D0B14" />
+              <rect x="26" y="52" width="6" height="2" fill="#FF9E64" />
+              <!-- Holo Emitter Beam -->
+              <rect x="24" y="57" width="16" height="1" fill="#73DACA" opacity="0.78" />
+            </g>
+
+            <!-- POSE PROP: Low-Quota Warning Badge & Sweat Drop for .pose-quota.pose-quota-low -->
+            <g id="prop-quota-alert">
+              <g class="quota-alert-badge">
+                <rect x="6" y="2" width="10" height="10" fill="#141e46" />
+                <rect x="5" y="3" width="12" height="8" fill="#141e46" />
+                <rect x="7" y="3" width="8" height="8" fill="#f7768e" />
+                <rect x="6" y="4" width="10" height="6" fill="#f7768e" />
+                <rect x="7" y="3" width="8" height="1" fill="#FF9E64" />
+                <rect x="10" y="4" width="2" height="3" fill="#F0EAD6" />
+                <rect x="10" y="8" width="2" height="2" fill="#F0EAD6" />
+              </g>
+              <g class="quota-sweat-drop">
+                <rect x="40" y="3" width="1" height="1" fill="#e6fffb" />
+                <rect x="39" y="4" width="3" height="2" fill="#73DACA" />
+                <rect x="38" y="6" width="5" height="2" fill="#73DACA" />
+                <rect x="39" y="8" width="3" height="1" fill="#41a6b5" />
+                <rect x="39" y="6" width="1" height="1" fill="#e6fffb" />
+              </g>
+            </g>
+          </svg>
+        </div>
+      </main>
+
+      <!-- Large Zen Desk Clock Overlay (shown in Zen Mode) -->
+      <section
+        id="zen-clock-overlay"
+        class="zen-clock-overlay hidden"
+        aria-hidden="true"
+        aria-label="Zen Desk Clock"
+      >
+        <div id="zen-clock-time">00:00</div>
+        <div id="zen-clock-date">FRI 4 DEC 2026</div>
+        <div id="zen-sub-info">--° Bangkok</div>
+        <button id="btn-exit-zen" type="button" class="pixel-btn pixel-btn-sm">EXIT ZEN</button>
+      </section>
+    </div><!-- /.workspace-stage -->
+
+    <!-- Bottom 16-Bit RPG Deck (Chat Dialog + 5 Module Panels) -->
+    <section id="rpg-deck" aria-label="BiBi RPG Module Deck">
+      <!-- Module 1: Chat RPG Dialog Box -->
+      <footer id="rpg-dialog-box" data-module-panel="chat" aria-label="BiBi RPG Dialog">
+        <div class="rpg-nameplate">[ BIBI - SPACE CAT ]</div>
+
+        <div class="rpg-dialog-content">
+          <p id="rpg-dialog-text" aria-live="polite">
+            เมี้ยว~ ระบบสถานีอวกาศ BiBi พร้อมทำงานแล้ว! กดปุ่ม TALK เพื่อคุยด้วยเสียง หรือพิมพ์ข้อความด้านล่างได้เลย ✨
+          </p>
+          <span class="rpg-cursor" aria-hidden="true">▼</span>
+        </div>
+
+        <div class="rpg-action-bar">
+          <button id="btn-talk" type="button" class="pixel-btn pixel-btn-talk" aria-pressed="false">
+            <span class="talk-led" aria-hidden="true"></span>
+            <span class="btn-label">TALK</span>
           </button>
+
+          <form id="text-input-form" class="rpg-input-form">
+            <label for="chat-text-input" class="sr-only">พิมพ์ข้อความถึง BiBi</label>
+            <input
+              id="chat-text-input"
+              type="text"
+              placeholder="พิมพ์คุยกับ BiBi..."
+              autocomplete="off"
+              enterkeyhint="send"
+            />
+            <button id="btn-send-text" type="submit" class="pixel-btn pixel-btn-send">
+              <span class="btn-label">SEND</span>
+            </button>
+          </form>
+        </div>
+      </footer>
+
+      <!-- Module 2: AI & AGY Quota Radar -->
+      <div id="panel-quota" class="rpg-module-panel hidden" data-module-panel="quota" aria-label="AI and AGY Quota Radar">
+        <div class="rpg-nameplate">[ AI &amp; AGY QUOTA RADAR ]</div>
+
+        <div class="quota-top-row">
+          <span id="quota-selected-label" class="quota-selected-label">AGY • GEMINI</span>
+          <div class="quota-controls">
+            <button id="quota-btn-minus" type="button" class="pixel-btn pixel-btn-xs">-10%</button>
+            <button id="quota-btn-plus" type="button" class="pixel-btn pixel-btn-xs">+10%</button>
+            <button id="quota-btn-full" type="button" class="pixel-btn pixel-btn-xs">100%</button>
+            <button id="quota-btn-weekly" type="button" class="pixel-btn pixel-btn-xs">WK: 90%</button>
+            <button id="quota-btn-timer" type="button" class="pixel-btn pixel-btn-xs">⏱ 5H</button>
+            <button id="quota-btn-sync" type="button" class="pixel-btn pixel-btn-xs pixel-btn-primary">☁ SYNC</button>
+          </div>
+        </div>
+
+        <div id="quota-pools-grid" class="quota-pools-grid">
+          <div id="quota-card-agy-gemini" class="quota-pool-card selected" data-quota-pool="agy_gemini" role="button" tabindex="0">
+            <div class="quota-card-head">
+              <span class="quota-card-title">AGY•GEMINI</span>
+              <span id="quota-val-agy-gemini" class="quota-card-val">85%</span>
+            </div>
+            <div class="quota-bar-track">
+              <div id="quota-bar-agy-gemini" class="quota-bar-fill tier-ok" style="width: 85%"></div>
+            </div>
+            <div id="quota-meta-agy-gemini" class="quota-card-meta">WK 90% • READY</div>
+          </div>
+
+          <div id="quota-card-agy-claude" class="quota-pool-card" data-quota-pool="agy_claude" role="button" tabindex="0">
+            <div class="quota-card-head">
+              <span class="quota-card-title">AGY•CLAUDE</span>
+              <span id="quota-val-agy-claude" class="quota-card-val">72%</span>
+            </div>
+            <div class="quota-bar-track">
+              <div id="quota-bar-agy-claude" class="quota-bar-fill tier-ok" style="width: 72%"></div>
+            </div>
+            <div id="quota-meta-agy-claude" class="quota-card-meta">WK 78% • READY</div>
+          </div>
+
+          <div id="quota-card-bibi-api" class="quota-pool-card" data-quota-pool="bibi_api" role="button" tabindex="0">
+            <div class="quota-card-head">
+              <span class="quota-card-title">GEMINI API</span>
+              <span id="quota-val-bibi-api" class="quota-card-val">100%</span>
+            </div>
+            <div class="quota-bar-track">
+              <div id="quota-bar-bibi-api" class="quota-bar-fill tier-ok" style="width: 100%"></div>
+            </div>
+            <div id="quota-meta-bibi-api" class="quota-card-meta">0/250 RPD • PT</div>
+          </div>
+
+          <div id="quota-card-extra-ai" class="quota-pool-card" data-quota-pool="extra_ai" role="button" tabindex="0">
+            <div class="quota-card-head">
+              <span id="quota-title-extra-ai" class="quota-card-title">CURSOR/GPT</span>
+              <span id="quota-val-extra-ai" class="quota-card-val">90%</span>
+            </div>
+            <div class="quota-bar-track">
+              <div id="quota-bar-extra-ai" class="quota-bar-fill tier-ok" style="width: 90%"></div>
+            </div>
+            <div id="quota-meta-extra-ai" class="quota-card-meta">WK 92% • READY</div>
+          </div>
+        </div>
+
+        <div class="quota-status-row">
+          <span id="quota-status-text">แตะการ์ด AI เพื่อปรับโควตาหรือเริ่มจับเวลารีเซ็ต 5 ชม. เมี๊ยว~</span>
+        </div>
+      </div>
+
+      <!-- Module 3: Pomodoro Focus Timer -->
+      <div id="panel-focus" class="rpg-module-panel hidden" data-module-panel="focus" aria-label="Pomodoro Focus Timer">
+        <div class="rpg-nameplate">[ POMODORO FOCUS ]</div>
+
+        <div class="focus-top-row">
+          <div class="focus-modes">
+            <button id="pomo-mode-focus" type="button" class="pixel-btn pixel-btn-xs active" aria-pressed="true">FOCUS 25m</button>
+            <button id="pomo-mode-short" type="button" class="pixel-btn pixel-btn-xs" aria-pressed="false">BREAK 5m</button>
+            <button id="pomo-mode-long" type="button" class="pixel-btn pixel-btn-xs" aria-pressed="false">LONG 15m</button>
+          </div>
+          <div class="focus-streak-pill" title="Focus Streak">
+            🍅 <span id="pomo-streak-count">0</span>
+          </div>
+        </div>
+
+        <div class="focus-main-row">
+          <button id="pomo-btn-minus" type="button" class="pixel-btn pixel-btn-xs">-5m</button>
+          <div id="pomo-timer-display">25:00</div>
+          <button id="pomo-btn-plus" type="button" class="pixel-btn pixel-btn-xs">+5m</button>
+          <div class="focus-actions">
+            <button id="pomo-btn-toggle" type="button" class="pixel-btn pixel-btn-sm pixel-btn-primary">START</button>
+            <button id="pomo-btn-reset" type="button" class="pixel-btn pixel-btn-sm">RESET</button>
+          </div>
+        </div>
+
+        <div class="focus-status-row">
+          <span id="pomo-status-text">พร้อมลุยภารกิจโฟกัส!</span>
+        </div>
+      </div>
+
+      <!-- Module 3: RPG Quest Log -->
+      <div id="panel-quests" class="rpg-module-panel hidden" data-module-panel="quests" aria-label="RPG Quest Log">
+        <div class="rpg-nameplate">[ RPG QUEST LOG ]</div>
+
+        <div class="quest-exp-row">
+          <span id="quest-level-label">LV.1</span>
+          <div class="quest-exp-bar">
+            <div id="quest-exp-fill"></div>
+          </div>
+          <span id="quest-exp-text">0/100 EXP</span>
+        </div>
+
+        <ul id="quest-list" class="quest-list"></ul>
+
+        <form id="quest-add-form" class="quest-add-form">
+          <label for="quest-input" class="sr-only">เพิ่มภารกิจใหม่</label>
+          <input id="quest-input" type="text" placeholder="เพิ่มภารกิจใหม่..." autocomplete="off" />
+          <button id="quest-btn-add" type="submit" class="pixel-btn pixel-btn-sm">ADD</button>
         </form>
       </div>
-    </footer>
+
+      <!-- Module 4: Lo-Fi Sound Mixer -->
+      <div id="panel-mixer" class="rpg-module-panel hidden" data-module-panel="mixer" aria-label="Lo-Fi Sound Mixer">
+        <div class="rpg-nameplate">[ LO-FI SOUND MIXER ]</div>
+
+        <div class="mixer-presets-row">
+          <button id="mixer-preset-study" type="button" class="pixel-btn pixel-btn-xs" data-mixer-preset="study">STUDY</button>
+          <button id="mixer-preset-rainy" type="button" class="pixel-btn pixel-btn-xs" data-mixer-preset="rainy">RAINY</button>
+          <button id="mixer-preset-nap" type="button" class="pixel-btn pixel-btn-xs" data-mixer-preset="nap">CAT NAP</button>
+          <button id="mixer-preset-reset" type="button" class="pixel-btn pixel-btn-xs" data-mixer-preset="reset">RESET</button>
+        </div>
+
+        <div class="mixer-sliders-grid">
+          <label class="mixer-channel" for="mixer-rain">
+            <span class="mixer-label">RAIN</span>
+            <input id="mixer-rain" type="range" min="0" max="100" value="20" />
+            <span id="mixer-val-rain" class="mixer-val">20%</span>
+          </label>
+          <label class="mixer-channel" for="mixer-campfire">
+            <span class="mixer-label">FIRE</span>
+            <input id="mixer-campfire" type="range" min="0" max="100" value="0" />
+            <span id="mixer-val-campfire" class="mixer-val">0%</span>
+          </label>
+          <label class="mixer-channel" for="mixer-synth">
+            <span class="mixer-label">LO-FI</span>
+            <input id="mixer-synth" type="range" min="0" max="100" value="25" />
+            <span id="mixer-val-synth" class="mixer-val">25%</span>
+          </label>
+          <label class="mixer-channel" for="mixer-purr">
+            <span class="mixer-label">PURR</span>
+            <input id="mixer-purr" type="range" min="0" max="100" value="0" />
+            <span id="mixer-val-purr" class="mixer-val">0%</span>
+          </label>
+        </div>
+      </div>
+
+      <!-- Module 5: Pet Care & Fortune -->
+      <div id="panel-pet" class="rpg-module-panel hidden" data-module-panel="pet" aria-label="Pet Care and Fortune">
+        <div class="rpg-nameplate">[ PET CARE &amp; FORTUNE ]</div>
+
+        <div class="pet-stats-grid">
+          <div class="pet-stat-item">
+            <div class="pet-stat-head">
+              <span class="pet-stat-label">ENERGY</span>
+              <span id="pet-val-energy" class="pet-stat-val">80%</span>
+            </div>
+            <div class="pet-bar-track">
+              <div id="pet-bar-energy" class="pet-bar-fill pet-bar-energy" style="width: 80%"></div>
+            </div>
+          </div>
+
+          <div class="pet-stat-item">
+            <div class="pet-stat-head">
+              <span class="pet-stat-label">MOOD</span>
+              <span id="pet-val-mood" class="pet-stat-val">85%</span>
+            </div>
+            <div class="pet-bar-track">
+              <div id="pet-bar-mood" class="pet-bar-fill pet-bar-mood" style="width: 85%"></div>
+            </div>
+          </div>
+
+          <div class="pet-stat-item">
+            <div class="pet-stat-head">
+              <span class="pet-stat-label">SYNC</span>
+              <span id="pet-val-sync" class="pet-stat-val">75%</span>
+            </div>
+            <div class="pet-bar-track">
+              <div id="pet-bar-sync" class="pet-bar-fill pet-bar-sync" style="width: 75%"></div>
+            </div>
+          </div>
+        </div>
+
+        <p id="pet-status-message" class="pet-status-message">
+          เมี้ยว~ บีบีอารมณ์ดีสุดๆ พร้อมรับขนมปลาอวกาศหรือดูดวงวันนี้แล้ว!
+        </p>
+
+        <div class="pet-actions-row">
+          <button id="btn-pet-feed" type="button" class="pixel-btn pixel-btn-sm">🐟 SNACK</button>
+          <button id="btn-pet-pat" type="button" class="pixel-btn pixel-btn-sm">♥ PAT</button>
+          <button id="btn-pet-fortune" type="button" class="pixel-btn pixel-btn-sm pixel-btn-primary">★ FORTUNE</button>
+        </div>
+      </div>
+    </section>
 
   </div><!-- /#app-container -->
 
@@ -646,6 +1310,7 @@
   <script defer src="js/widgets.js"></script>
   <script defer src="js/voice.js"></script>
   <script defer src="js/api-client.js"></script>
+  <script defer src="js/modules.js"></script>
   <script defer src="js/app.js"></script>
 </body>
 </html>

@@ -562,6 +562,11 @@ body {
   font-size: 9px;
 }
 
+.pixel-btn-xs {
+  padding: 4px 7px;
+  font-size: 8px;
+}
+
 .pixel-btn-primary {
   background: linear-gradient(180deg, #326a67 0%, #1b4342 100%);
   border-color: var(--accent-mint);
@@ -585,6 +590,131 @@ body {
   border-color: rgba(240, 234, 214, 0.42);
   color: rgba(240, 234, 214, 0.55);
   background: rgba(20, 30, 70, 0.6);
+}
+
+/* ==========================================================================
+   Middle Workspace, 16-Bit RPG Menu Dock & Center Stage
+   ========================================================================== */
+
+.workspace-stage {
+  position: relative;
+  z-index: 2;
+  width: min(980px, 100%);
+  margin: 0 auto;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+#rpg-menu-dock {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 4px;
+  background: rgba(11, 16, 38, 0.84);
+  border: 2px solid rgba(240, 234, 214, 0.52);
+  border-radius: 6px;
+  box-shadow:
+    inset 0 0 0 1px rgba(20, 30, 70, 0.9),
+    0 6px 16px rgba(0, 0, 0, 0.68);
+  pointer-events: auto;
+  transition: opacity 0.4s ease;
+}
+
+.menu-dock-btn {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-width: 54px;
+  padding: 6px 5px;
+  font-family: var(--font-pixel);
+  font-size: 7px;
+  line-height: 1;
+  color: var(--rpg-cream);
+  background: linear-gradient(180deg, #243470 0%, #141e46 100%);
+  border: 2px solid rgba(240, 234, 214, 0.48);
+  border-radius: 4px;
+  box-shadow: 0 2px 0 var(--slate-shadow);
+  cursor: pointer;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    transform 0.08s ease,
+    box-shadow 0.08s ease,
+    border-color 0.2s ease,
+    color 0.2s ease,
+    background 0.2s ease;
+}
+
+.menu-dock-btn:hover {
+  border-color: var(--accent-mint);
+  color: var(--accent-mint);
+}
+
+.menu-dock-btn:active {
+  transform: translateY(1px);
+  box-shadow: 0 1px 0 var(--slate-shadow);
+}
+
+.menu-dock-btn:focus-visible {
+  outline: 2px solid var(--accent-mint);
+  outline-offset: 2px;
+}
+
+.menu-dock-btn.active,
+.menu-dock-btn[aria-pressed="true"] {
+  border-color: var(--accent-mint);
+  color: var(--accent-mint);
+  background: linear-gradient(180deg, #204b5e 0%, #13283d 100%);
+  box-shadow:
+    0 2px 0 var(--slate-shadow),
+    0 0 10px rgba(115, 218, 202, 0.36);
+}
+
+.menu-dock-icon {
+  width: 14px;
+  height: 14px;
+  display: block;
+  flex-shrink: 0;
+  image-rendering: pixelated;
+}
+
+.menu-dock-label {
+  display: block;
+  font-family: var(--font-pixel);
+  font-size: 6.5px;
+  line-height: 1;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+}
+
+.menu-badge {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  z-index: 2;
+  padding: 2px 4px;
+  background: var(--accent-amber);
+  color: #0D0B14;
+  border: 1px solid var(--rpg-cream);
+  border-radius: 3px;
+  box-shadow: 1px 1px 0 var(--slate-shadow);
+  font-family: var(--font-pixel);
+  font-size: 6px;
+  line-height: 1;
+  white-space: nowrap;
+  pointer-events: none;
 }
 
 /* ==========================================================================
@@ -641,18 +771,50 @@ body {
   transform-origin: center bottom;
 }
 
-/* Default visibility for modular SVG expression layers */
+/* Default visibility for modular SVG expression & prop layers */
 #mascot-thinking-bubble {
   opacity: 0;
   transition: opacity 0.2s ease;
 }
 
-#mascot-eyes .eye-happy {
+#mascot-eyes .eye-open {
+  opacity: 1;
+}
+
+#mascot-eyes .eye-happy,
+#mascot-eyes .eye-focus,
+#mascot-eyes .eye-star,
+#mascot-eyes .eye-sleep {
   opacity: 0;
 }
 
-#mascot-mouth .mouth-talk {
+#mascot-mouth .mouth-idle {
+  opacity: 1;
+}
+
+#mascot-mouth .mouth-talk,
+#mascot-mouth .mouth-munch {
   opacity: 0;
+}
+
+#prop-zen-cushion,
+#prop-focus-glasses,
+#prop-focus-holobook,
+#prop-break-mug,
+#prop-quest-scroll,
+#prop-mixer-headphones,
+#prop-mixer-notes,
+#prop-pet-items,
+#prop-pet-items .pet-item-hearts,
+#prop-pet-items .pet-item-snack,
+#prop-pet-items .pet-item-orb,
+#prop-zen-zzz,
+#prop-quota-scouter,
+#prop-quota-holochart,
+#prop-quota-alert {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.22s ease;
 }
 
 #mascot-antenna .antenna-halo {
@@ -821,16 +983,336 @@ body {
   50%, 100% { opacity: 0; }
 }
 
+/* --- Mascot Poses & Props (.pose-chat, .pose-focus, .pose-focus-break, .pose-quests, .pose-mixer, .pose-pet, .pose-zen) --- */
+
+/* 1. Focus Pose (.pose-focus) */
+#mascot-container.pose-focus #prop-focus-glasses,
+#mascot-container.pose-focus #prop-focus-holobook {
+  opacity: 1;
+}
+
+#mascot-container.state-idle.pose-focus #mascot-svg {
+  animation: mascotFocusBob 2.4s ease-in-out infinite;
+}
+
+#mascot-container.pose-focus:not(.state-listening):not(.state-thinking):not(.state-speaking):not(.mascot-jump) #mascot-eyes .eye-open,
+#mascot-container.pose-focus:not(.state-listening):not(.state-thinking):not(.state-speaking):not(.mascot-jump) #mascot-eyes .eye-happy {
+  animation: none;
+  opacity: 0;
+}
+
+#mascot-container.pose-focus:not(.state-listening):not(.state-thinking):not(.state-speaking):not(.mascot-jump) #mascot-eyes .eye-focus {
+  opacity: 1;
+}
+
+@keyframes mascotFocusBob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-2px); }
+}
+
+/* 2. Focus Break Pose (.pose-focus-break) */
+#mascot-container.pose-focus-break #prop-break-mug {
+  opacity: 1;
+}
+
+#mascot-container.pose-focus-break .break-mug-steam {
+  animation: mugSteamRise 2.6s steps(3, end) infinite;
+}
+
+#mascot-container.state-idle.pose-focus-break #mascot-svg {
+  animation: mascotIdleFloat 4.2s ease-in-out infinite;
+}
+
+#mascot-container.pose-focus-break:not(.state-listening):not(.state-thinking):not(.state-speaking) #mascot-eyes .eye-open {
+  animation: none;
+  opacity: 0;
+}
+
+#mascot-container.pose-focus-break:not(.state-listening):not(.state-thinking):not(.state-speaking) #mascot-eyes .eye-happy {
+  animation: none;
+  opacity: 1;
+}
+
+/* 3. Quests Pose (.pose-quests) */
+#mascot-container.pose-quests #prop-quest-scroll {
+  opacity: 1;
+}
+
+#mascot-container.state-idle.pose-quests #mascot-svg {
+  animation: mascotQuestUpbeat 1.8s ease-in-out infinite;
+}
+
+#mascot-container.pose-quests:not(.state-listening):not(.state-thinking):not(.state-speaking):not(.mascot-jump) #mascot-eyes .eye-open,
+#mascot-container.pose-quests:not(.state-listening):not(.state-thinking):not(.state-speaking):not(.mascot-jump) #mascot-eyes .eye-happy {
+  animation: none;
+  opacity: 0;
+}
+
+#mascot-container.pose-quests:not(.state-listening):not(.state-thinking):not(.state-speaking):not(.mascot-jump) #mascot-eyes .eye-star {
+  opacity: 1;
+}
+
+@keyframes mascotQuestUpbeat {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  25% { transform: translateY(-3px) rotate(-1deg); }
+  75% { transform: translateY(-3px) rotate(1deg); }
+}
+
+/* 4. Lo-Fi Mixer Groove Pose (.pose-mixer) */
+#mascot-container.pose-mixer #prop-mixer-headphones,
+#mascot-container.pose-mixer #prop-mixer-notes {
+  opacity: 1;
+}
+
+#mascot-container.state-idle.pose-mixer #mascot-svg {
+  animation: mascotGroove 0.72s steps(2, end) infinite;
+}
+
+#mascot-container.pose-mixer .mixer-note-a {
+  animation: mixerNoteFloatA 1.6s steps(3, end) infinite;
+}
+
+#mascot-container.pose-mixer .mixer-note-b {
+  animation: mixerNoteFloatB 1.9s steps(3, end) infinite 0.35s;
+}
+
+@keyframes mascotGroove {
+  0% { transform: translateY(0) rotate(-1.5deg); }
+  50% { transform: translateY(-3px) rotate(1.5deg); }
+  100% { transform: translateY(0) rotate(-1.5deg); }
+}
+
+@keyframes mixerNoteFloatA {
+  0%, 100% { transform: translate(0, 0); opacity: 0.95; }
+  50% { transform: translate(-1px, -3px); opacity: 0.45; }
+}
+
+@keyframes mixerNoteFloatB {
+  0%, 100% { transform: translate(0, 0); opacity: 0.95; }
+  50% { transform: translate(1px, -3px); opacity: 0.45; }
+}
+
+/* 5. Pet Care & Fortune Pose (.pose-pet + .pet-eating + .pet-fortune) */
+#mascot-container.pose-pet #prop-pet-items,
+#mascot-container.pose-pet #prop-pet-items .pet-item-hearts {
+  opacity: 1;
+}
+
+#mascot-container.state-idle.pose-pet #mascot-svg {
+  animation: mascotPetSway 2.2s ease-in-out infinite;
+}
+
+#mascot-container.pose-pet:not(.state-listening):not(.state-thinking):not(.state-speaking) #mascot-eyes .eye-open {
+  animation: none;
+  opacity: 0;
+}
+
+#mascot-container.pose-pet:not(.pet-fortune):not(.state-listening):not(.state-thinking):not(.state-speaking) #mascot-eyes .eye-happy {
+  animation: none;
+  opacity: 1;
+}
+
+#mascot-container.pose-pet.pet-eating #prop-pet-items .pet-item-snack {
+  opacity: 1;
+  animation: petSnackBob 0.36s steps(2, end) infinite;
+}
+
+#mascot-container.pose-pet.pet-eating:not(.state-listening):not(.state-thinking):not(.state-speaking) #mascot-mouth .mouth-idle {
+  opacity: 0;
+}
+
+#mascot-container.pose-pet.pet-eating:not(.state-listening):not(.state-thinking):not(.state-speaking) #mascot-mouth .mouth-munch {
+  opacity: 1;
+  animation: mouthMunchAnim 0.36s steps(2, end) infinite;
+}
+
+#mascot-container.pose-pet.pet-fortune #prop-pet-items .pet-item-orb {
+  opacity: 1;
+  animation: fortuneOrbFloat 1.8s ease-in-out infinite;
+}
+
+#mascot-container.pose-pet.pet-fortune:not(.state-listening):not(.state-thinking):not(.state-speaking):not(.mascot-jump) #mascot-eyes .eye-happy {
+  animation: none;
+  opacity: 0;
+}
+
+#mascot-container.pose-pet.pet-fortune:not(.state-listening):not(.state-thinking):not(.state-speaking):not(.mascot-jump) #mascot-eyes .eye-star {
+  opacity: 1;
+}
+
+@keyframes mascotPetSway {
+  0%, 100% { transform: translateY(0) rotate(-1.5deg); }
+  50% { transform: translateY(-2px) rotate(1.5deg); }
+}
+
+@keyframes petSnackBob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-1.5px); }
+}
+
+@keyframes mouthMunchAnim {
+  0% { opacity: 1; }
+  50% { opacity: 0.45; }
+}
+
+@keyframes fortuneOrbFloat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-2px); }
+}
+
+/* 6. Zen Sleep Pose (.pose-zen) */
+#mascot-container.pose-zen #prop-zen-cushion,
+#mascot-container.pose-zen #prop-zen-zzz {
+  opacity: 1;
+}
+
+#mascot-container.state-idle.pose-zen #mascot-svg {
+  animation: mascotZenSleep 4.6s ease-in-out infinite;
+}
+
+#mascot-container.pose-zen:not(.state-listening):not(.state-thinking):not(.state-speaking):not(.mascot-jump) #mascot-eyes .eye-open,
+#mascot-container.pose-zen:not(.state-listening):not(.state-thinking):not(.state-speaking):not(.mascot-jump) #mascot-eyes .eye-happy {
+  animation: none;
+  opacity: 0;
+}
+
+#mascot-container.pose-zen:not(.state-listening):not(.state-thinking):not(.state-speaking):not(.mascot-jump) #mascot-eyes .eye-sleep {
+  opacity: 1;
+}
+
+#mascot-container.pose-zen .zen-z-1 {
+  animation: zenZFloat 2.8s steps(3, end) infinite 0s;
+}
+
+#mascot-container.pose-zen .zen-z-2 {
+  animation: zenZFloat 2.8s steps(3, end) infinite 0.55s;
+}
+
+#mascot-container.pose-zen .zen-z-3 {
+  animation: zenZFloat 2.8s steps(3, end) infinite 1.1s;
+}
+
+@keyframes mascotZenSleep {
+  0%, 100% { transform: translateY(0) scaleY(1); }
+  50% { transform: translateY(0.5px) scaleY(0.98); }
+}
+
+@keyframes zenZFloat {
+  0% { transform: translateY(1px); opacity: 0.25; }
+  50% { transform: translateY(-1.5px); opacity: 1; }
+  100% { transform: translateY(-3px); opacity: 0.2; }
+}
+
+/* 7. Quota Radar Pose (.pose-quota + .pose-quota-low) */
+#mascot-container.pose-quota #prop-quota-scouter,
+#mascot-container.pose-quota #prop-quota-holochart {
+  opacity: 1;
+}
+
+#mascot-container.state-idle.pose-quota #mascot-svg {
+  animation: mascotFocusBob 2.4s ease-in-out infinite;
+}
+
+#mascot-container.pose-quota:not(.state-listening):not(.state-thinking):not(.state-speaking):not(.mascot-jump) #mascot-eyes .eye-open,
+#mascot-container.pose-quota:not(.state-listening):not(.state-thinking):not(.state-speaking):not(.mascot-jump) #mascot-eyes .eye-happy {
+  animation: none;
+  opacity: 0;
+}
+
+#mascot-container.pose-quota:not(.state-listening):not(.state-thinking):not(.state-speaking):not(.mascot-jump) #mascot-eyes .eye-focus {
+  opacity: 1;
+}
+
+#mascot-container.pose-quota.pose-quota-low #prop-quota-alert {
+  opacity: 1;
+}
+
+#mascot-container.pose-quota.pose-quota-low #prop-quota-alert .quota-alert-badge {
+  animation: quotaAlertBlink 0.75s steps(2, end) infinite;
+}
+
+#mascot-container.pose-quota.pose-quota-low #prop-quota-alert .quota-sweat-drop {
+  animation: quotaSweatDrop 1.4s ease-in-out infinite;
+}
+
+#mascot-container.pose-quota.pose-quota-low #prop-quota-scouter .scouter-lens {
+  fill: #f7768e;
+  opacity: 0.54;
+  animation: scouterLowPulse 1.1s ease-in-out infinite;
+}
+
+#mascot-container.pose-quota.pose-quota-low #prop-quota-scouter .scouter-lens-rim {
+  fill: #FF9E64;
+  opacity: 0.88;
+}
+
+@keyframes quotaAlertBlink {
+  0%, 100% { opacity: 1; transform: translateY(0); }
+  50% { opacity: 0.35; transform: translateY(-1px); }
+}
+
+@keyframes quotaSweatDrop {
+  0%, 100% { transform: translateY(0); opacity: 0.95; }
+  50% { transform: translateY(1.5px); opacity: 0.65; }
+}
+
+@keyframes scouterLowPulse {
+  0%, 100% { fill: #f7768e; opacity: 0.58; }
+  50% { fill: #FF9E64; opacity: 0.4; }
+}
+
+/* Active AI States Priority (listening / thinking / speaking always take eye/mouth priority) */
+#mascot-container.state-listening:not(.mascot-jump) #mascot-eyes .eye-open,
+#mascot-container.state-thinking:not(.mascot-jump) #mascot-eyes .eye-open,
+#mascot-container.state-speaking:not(.mascot-jump) #mascot-eyes .eye-open {
+  animation: none;
+  opacity: 1;
+}
+
+#mascot-container.state-listening:not(.mascot-jump) #mascot-eyes .eye-happy,
+#mascot-container.state-listening:not(.mascot-jump) #mascot-eyes .eye-focus,
+#mascot-container.state-listening:not(.mascot-jump) #mascot-eyes .eye-star,
+#mascot-container.state-listening:not(.mascot-jump) #mascot-eyes .eye-sleep,
+#mascot-container.state-thinking:not(.mascot-jump) #mascot-eyes .eye-happy,
+#mascot-container.state-thinking:not(.mascot-jump) #mascot-eyes .eye-focus,
+#mascot-container.state-thinking:not(.mascot-jump) #mascot-eyes .eye-star,
+#mascot-container.state-thinking:not(.mascot-jump) #mascot-eyes .eye-sleep,
+#mascot-container.state-speaking:not(.mascot-jump) #mascot-eyes .eye-happy,
+#mascot-container.state-speaking:not(.mascot-jump) #mascot-eyes .eye-focus,
+#mascot-container.state-speaking:not(.mascot-jump) #mascot-eyes .eye-star,
+#mascot-container.state-speaking:not(.mascot-jump) #mascot-eyes .eye-sleep {
+  animation: none;
+  opacity: 0;
+}
+
+#mascot-container.state-listening #mascot-mouth .mouth-munch,
+#mascot-container.state-thinking #mascot-mouth .mouth-munch,
+#mascot-container.state-speaking #mascot-mouth .mouth-munch {
+  animation: none;
+  opacity: 0;
+}
+
+#mascot-container.state-listening #mascot-mouth .mouth-idle,
+#mascot-container.state-thinking #mascot-mouth .mouth-idle {
+  opacity: 1;
+}
+
 /* --- Mascot Interactive Tap Jump & Floating Hearts --- */
-#mascot-container.mascot-jump #mascot-svg {
+#mascot-container.mascot-jump #mascot-svg,
+#mascot-container.state-idle.mascot-jump #mascot-svg {
   animation: mascotJoyJump 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
-#mascot-container.mascot-jump #mascot-eyes .eye-open {
+#mascot-container.mascot-jump #mascot-eyes .eye-open,
+#mascot-container.mascot-jump #mascot-eyes .eye-focus,
+#mascot-container.mascot-jump #mascot-eyes .eye-star,
+#mascot-container.mascot-jump #mascot-eyes .eye-sleep {
+  animation: none;
   opacity: 0;
 }
 
 #mascot-container.mascot-jump #mascot-eyes .eye-happy {
+  animation: none;
   opacity: 1;
 }
 
@@ -885,15 +1367,110 @@ body {
 }
 
 /* ==========================================================================
-   Bottom 16-Bit RPG Dialog Box (#rpg-dialog-box)
+   Zen Desk Clock Mode (#zen-clock-overlay & #app-container.mode-zen)
    ========================================================================== */
 
-#rpg-dialog-box {
+.zen-clock-overlay {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 16px 24px;
+  background: rgba(13, 11, 20, 0.64);
+  border: 2px solid rgba(255, 158, 100, 0.48);
+  border-radius: 8px;
+  box-shadow:
+    inset 0 0 0 2px rgba(20, 30, 70, 0.65),
+    0 12px 30px rgba(0, 0, 0, 0.68);
+  backdrop-filter: blur(3px);
+  text-align: center;
+  pointer-events: auto;
+  transition: opacity 0.6s ease;
+}
+
+#zen-clock-time {
+  font-family: var(--font-pixel);
+  font-size: clamp(28px, 6.2vw, 56px);
+  line-height: 1.05;
+  color: var(--accent-amber);
+  letter-spacing: 0.06em;
+  text-shadow:
+    3px 3px 0 var(--slate-shadow),
+    0 0 18px rgba(255, 158, 100, 0.5);
+}
+
+#zen-clock-date {
+  font-family: var(--font-pixel);
+  font-size: clamp(9px, 1.3vw, 12px);
+  line-height: 1.3;
+  color: var(--rpg-cream);
+  letter-spacing: 0.08em;
+  opacity: 0.9;
+}
+
+#zen-sub-info {
+  font-family: var(--font-thai);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--accent-mint);
+  opacity: 0.92;
+}
+
+#btn-exit-zen {
+  margin-top: 2px;
+}
+
+#app-container.mode-zen:not(.oled-sleep) .hud-bar,
+#app-container.mode-zen #rpg-deck {
+  display: none;
+}
+
+#app-container.mode-zen .cabin-interior {
+  padding: 16px 16px 28px;
+}
+
+#app-container.mode-zen .space-window-frame {
+  max-height: 100%;
+}
+
+#app-container.mode-zen .workspace-stage {
+  gap: clamp(16px, 4vw, 44px);
+  padding-left: 72px;
+}
+
+#app-container.mode-zen .main-stage {
+  flex: 0 0 auto;
+}
+
+#app-container.mode-zen:not(.oled-sleep) #rpg-menu-dock {
+  opacity: 0.45;
+}
+
+#app-container.mode-zen:not(.oled-sleep) #rpg-menu-dock:hover,
+#app-container.mode-zen:not(.oled-sleep) #rpg-menu-dock:focus-within {
+  opacity: 1;
+}
+
+/* ==========================================================================
+   Bottom 16-Bit RPG Deck & Module Panels (#rpg-deck)
+   ========================================================================== */
+
+#rpg-deck {
   position: relative;
   z-index: 3;
   width: min(940px, 100%);
   margin: 0 auto;
   flex-shrink: 0;
+  transition: opacity 0.6s ease;
+}
+
+#rpg-dialog-box,
+.rpg-module-panel {
+  position: relative;
+  width: 100%;
   padding: 16px 14px 11px;
   background: linear-gradient(180deg, var(--rpg-blue-top) 0%, var(--rpg-blue-bottom) 100%);
   border: 3px solid var(--rpg-cream);
@@ -1045,6 +1622,558 @@ body {
   color: var(--accent-amber);
 }
 
+/* --- Module Panel 2: Pomodoro Focus (#panel-focus) --- */
+.focus-top-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+
+.focus-modes {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.focus-modes .pixel-btn.active,
+.focus-modes .pixel-btn[aria-pressed="true"],
+.mixer-presets-row .pixel-btn.active,
+.mixer-presets-row .pixel-btn[aria-pressed="true"] {
+  border-color: var(--accent-amber);
+  color: var(--accent-amber);
+  background: linear-gradient(180deg, #3c2952 0%, #1f1733 100%);
+}
+
+.focus-streak-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 8px;
+  background: rgba(13, 11, 20, 0.85);
+  border: 2px solid rgba(255, 158, 100, 0.55);
+  border-radius: 4px;
+  font-family: var(--font-pixel);
+  font-size: 9px;
+  color: var(--accent-amber);
+}
+
+.focus-main-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 6px;
+}
+
+#pomo-timer-display {
+  font-family: var(--font-pixel);
+  font-size: clamp(22px, 3.2vw, 30px);
+  line-height: 1;
+  color: var(--accent-amber);
+  letter-spacing: 0.06em;
+  text-shadow:
+    2px 2px 0 var(--slate-shadow),
+    0 0 12px rgba(255, 158, 100, 0.35);
+  min-width: 120px;
+  text-align: center;
+}
+
+.focus-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+#pomo-btn-toggle.active,
+#pomo-btn-toggle[aria-pressed="true"] {
+  border-color: var(--accent-amber);
+  color: var(--accent-amber);
+  background: linear-gradient(180deg, #4b263d 0%, #2a1426 100%);
+}
+
+.focus-status-row {
+  text-align: center;
+  font-family: var(--font-thai);
+  font-size: 13px;
+  line-height: 1.35;
+  color: var(--accent-mint);
+}
+
+/* --- Module Panel 3: RPG Quest Log (#panel-quests) --- */
+.quest-exp-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 7px;
+}
+
+#quest-level-label {
+  font-family: var(--font-pixel);
+  font-size: 9px;
+  color: var(--accent-amber);
+  white-space: nowrap;
+}
+
+.quest-exp-bar {
+  flex: 1;
+  min-width: 40px;
+  height: 10px;
+  background: #0D0B14;
+  border: 2px solid var(--rpg-cream);
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+#quest-exp-fill {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, #41a6b5 0%, var(--accent-mint) 100%);
+  transition: width 0.3s ease;
+}
+
+#quest-exp-text {
+  font-family: var(--font-pixel);
+  font-size: 8px;
+  color: var(--accent-mint);
+  white-space: nowrap;
+}
+
+.quest-list {
+  list-style: none;
+  margin: 0 0 8px;
+  padding: 0;
+  min-height: 36px;
+  max-height: 88px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(115, 218, 202, 0.5) transparent;
+}
+
+.quest-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 8px;
+  background: rgba(13, 11, 20, 0.72);
+  border: 1px solid rgba(240, 234, 214, 0.32);
+  border-radius: 4px;
+  font-family: var(--font-thai);
+  font-size: 13px;
+  color: var(--rpg-cream);
+}
+
+.quest-list li .quest-text {
+  flex: 1;
+  min-width: 0;
+  cursor: pointer;
+  word-break: break-word;
+}
+
+.quest-list li.completed,
+.quest-list li.done,
+.quest-list li.is-done {
+  opacity: 0.58;
+  border-color: rgba(115, 218, 202, 0.28);
+}
+
+.quest-list li.completed .quest-text,
+.quest-list li.done .quest-text,
+.quest-list li.is-done .quest-text {
+  text-decoration: line-through;
+}
+
+.quest-list li input[type="checkbox"] {
+  accent-color: var(--accent-mint);
+  width: 14px;
+  height: 14px;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.quest-list li button {
+  padding: 3px 6px;
+  font-family: var(--font-pixel);
+  font-size: 7px;
+  color: var(--rpg-cream);
+  background: rgba(20, 30, 70, 0.9);
+  border: 1px solid rgba(240, 234, 214, 0.45);
+  border-radius: 3px;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.quest-list li button:hover {
+  border-color: var(--accent-amber);
+  color: var(--accent-amber);
+}
+
+.quest-add-form {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+#quest-input {
+  flex: 1;
+  min-width: 0;
+  height: 30px;
+  padding: 4px 9px;
+  background: rgba(13, 11, 20, 0.88);
+  border: 2px solid rgba(240, 234, 214, 0.5);
+  border-radius: 4px;
+  color: var(--rpg-cream);
+  font-family: var(--font-thai);
+  font-size: 13px;
+  outline: none;
+}
+
+#quest-input::placeholder {
+  color: rgba(240, 234, 214, 0.45);
+}
+
+#quest-input:focus {
+  border-color: var(--accent-mint);
+}
+
+#quest-btn-add {
+  height: 30px;
+  color: var(--accent-mint);
+}
+
+/* --- Module Panel 4: Lo-Fi Sound Mixer (#panel-mixer) --- */
+.mixer-presets-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+
+.mixer-sliders-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px 14px;
+}
+
+.mixer-channel {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.mixer-label {
+  font-family: var(--font-pixel);
+  font-size: 8px;
+  color: var(--accent-mint);
+  width: 44px;
+  flex-shrink: 0;
+}
+
+.mixer-channel input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  flex: 1;
+  min-width: 0;
+  height: 8px;
+  background: #0D0B14;
+  border: 2px solid rgba(240, 234, 214, 0.52);
+  border-radius: 2px;
+  outline: none;
+  cursor: pointer;
+}
+
+.mixer-channel input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 14px;
+  height: 16px;
+  background: var(--accent-amber);
+  border: 2px solid var(--rpg-cream);
+  border-radius: 2px;
+  box-shadow: 1px 1px 0 var(--slate-shadow);
+  cursor: pointer;
+}
+
+.mixer-channel input[type="range"]::-moz-range-thumb {
+  width: 14px;
+  height: 16px;
+  background: var(--accent-amber);
+  border: 2px solid var(--rpg-cream);
+  border-radius: 2px;
+  box-shadow: 1px 1px 0 var(--slate-shadow);
+  cursor: pointer;
+}
+
+.mixer-val {
+  font-family: var(--font-pixel);
+  font-size: 8px;
+  color: var(--accent-amber);
+  width: 34px;
+  text-align: right;
+  flex-shrink: 0;
+}
+
+/* --- Module Panel 5: Pet Care & Fortune (#panel-pet) --- */
+.pet-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 7px;
+}
+
+.pet-stat-item {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.pet-stat-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  font-family: var(--font-pixel);
+  font-size: 7px;
+}
+
+.pet-stat-label {
+  color: var(--rpg-cream);
+}
+
+.pet-stat-val {
+  color: var(--accent-mint);
+}
+
+.pet-bar-track {
+  height: 8px;
+  background: #0D0B14;
+  border: 2px solid rgba(240, 234, 214, 0.65);
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.pet-bar-fill {
+  height: 100%;
+  transition: width 0.3s ease;
+}
+
+.pet-bar-energy {
+  background: linear-gradient(90deg, #41a6b5 0%, var(--accent-mint) 100%);
+}
+
+.pet-bar-mood {
+  background: linear-gradient(90deg, #e07843 0%, var(--accent-amber) 100%);
+}
+
+.pet-bar-sync {
+  background: linear-gradient(90deg, #7b61b8 0%, #bb9af7 100%);
+}
+
+.pet-status-message {
+  margin: 0 0 8px;
+  font-family: var(--font-thai);
+  font-size: 13px;
+  line-height: 1.42;
+  color: var(--rpg-cream);
+  min-height: 20px;
+  max-height: 44px;
+  overflow-y: auto;
+}
+
+.pet-actions-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+/* --- Module Panel 6: AI & AGY Quota Radar (#panel-quota) --- */
+.quota-top-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+
+.quota-selected-label {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 8px;
+  background: rgba(13, 11, 20, 0.85);
+  border: 2px solid rgba(255, 158, 100, 0.58);
+  border-radius: 4px;
+  font-family: var(--font-pixel);
+  font-size: 8px;
+  line-height: 1.2;
+  color: var(--accent-amber);
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
+.quota-controls {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+
+.quota-controls .pixel-btn.active,
+.quota-controls .pixel-btn[aria-pressed="true"] {
+  border-color: var(--accent-amber);
+  color: var(--accent-amber);
+  background: linear-gradient(180deg, #4b263d 0%, #2a1426 100%);
+}
+
+.quota-pools-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px 10px;
+  margin-bottom: 7px;
+}
+
+.quota-pool-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  padding: 6px 8px;
+  background: rgba(13, 11, 20, 0.78);
+  border: 2px solid rgba(240, 234, 214, 0.38);
+  border-radius: 4px;
+  box-shadow: 0 2px 0 var(--slate-shadow);
+  cursor: pointer;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    border-color 0.18s ease,
+    background 0.18s ease,
+    box-shadow 0.18s ease,
+    transform 0.08s ease;
+}
+
+.quota-pool-card:hover {
+  border-color: var(--accent-mint);
+}
+
+.quota-pool-card:active {
+  transform: translateY(1px);
+  box-shadow: 0 1px 0 var(--slate-shadow);
+}
+
+.quota-pool-card:focus-visible {
+  outline: 2px solid var(--accent-mint);
+  outline-offset: 2px;
+}
+
+.quota-pool-card.selected {
+  border-color: var(--accent-amber);
+  background: linear-gradient(180deg, rgba(60, 41, 82, 0.86) 0%, rgba(25, 19, 44, 0.94) 100%);
+  box-shadow:
+    0 2px 0 var(--slate-shadow),
+    0 0 10px rgba(255, 158, 100, 0.28);
+}
+
+.quota-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-family: var(--font-pixel);
+  font-size: 7.5px;
+  line-height: 1.2;
+}
+
+.quota-card-title {
+  color: var(--rpg-cream);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.quota-pool-card.selected .quota-card-title {
+  color: var(--accent-amber);
+}
+
+.quota-card-val {
+  color: var(--accent-mint);
+  flex-shrink: 0;
+}
+
+.quota-bar-track {
+  height: 8px;
+  background: #0D0B14;
+  border: 2px solid rgba(240, 234, 214, 0.6);
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.quota-bar-fill {
+  height: 100%;
+  width: 0%;
+  transition: width 0.3s ease, background 0.25s ease;
+}
+
+.quota-bar-fill.tier-ok {
+  background: linear-gradient(90deg, #41a6b5 0%, #73DACA 100%);
+}
+
+.quota-bar-fill.tier-warn {
+  background: linear-gradient(90deg, #e07843 0%, #FF9E64 100%);
+}
+
+.quota-bar-fill.tier-crit {
+  background: linear-gradient(90deg, #c94865 0%, #f7768e 100%);
+  animation: quotaCritPulse 1.1s ease-in-out infinite;
+}
+
+@keyframes quotaCritPulse {
+  0%, 100% {
+    opacity: 1;
+    filter: brightness(1);
+  }
+  50% {
+    opacity: 0.72;
+    filter: brightness(1.25);
+  }
+}
+
+.quota-card-meta {
+  font-family: var(--font-pixel);
+  font-size: 6.5px;
+  line-height: 1.25;
+  color: rgba(240, 234, 214, 0.74);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.quota-status-row {
+  text-align: center;
+  font-family: var(--font-thai);
+  font-size: 13px;
+  line-height: 1.35;
+  color: var(--accent-mint);
+}
+
+#menu-quota-badge.tier-crit,
+#menu-quota-badge.is-low {
+  background: #f7768e;
+  color: #0D0B14;
+}
+
 /* ==========================================================================
    OLED Idle Sleep Mode (#app-container.oled-sleep)
    ========================================================================== */
@@ -1066,7 +2195,10 @@ body {
 
 #app-container.oled-sleep .hud-chip-telemetry,
 #app-container.oled-sleep .hud-actions,
-#app-container.oled-sleep #rpg-dialog-box {
+#app-container.oled-sleep #rpg-dialog-box,
+#app-container.oled-sleep #rpg-menu-dock,
+#app-container.oled-sleep #rpg-deck,
+#app-container.oled-sleep #zen-clock-overlay {
   opacity: 0;
   pointer-events: none;
 }
@@ -1252,6 +2384,11 @@ body {
     font-size: 8px;
   }
 
+  .pixel-btn-xs {
+    padding: 3px 6px;
+    font-size: 7px;
+  }
+
   .cabin-interior {
     padding: 36px 8px 104px;
   }
@@ -1262,12 +2399,43 @@ body {
     bottom: 12px;
   }
 
+  #rpg-menu-dock {
+    padding: 3px;
+    gap: 2px;
+  }
+
+  .menu-dock-btn {
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 4px;
+    min-width: 68px;
+    height: 21px;
+    padding: 2px 6px;
+  }
+
+  .menu-dock-icon {
+    width: 11px;
+    height: 11px;
+  }
+
+  .menu-dock-label {
+    font-size: 6.5px;
+  }
+
+  .menu-badge {
+    top: -4px;
+    right: -4px;
+    padding: 1px 3px;
+    font-size: 5.5px;
+  }
+
   #mascot-container {
     width: 96px;
     height: 96px;
   }
 
-  #rpg-dialog-box {
+  #rpg-dialog-box,
+  .rpg-module-panel {
     padding: 12px 12px 8px;
   }
 
@@ -1296,6 +2464,165 @@ body {
   #chat-text-input,
   .pixel-btn-send {
     height: 30px;
+  }
+
+  /* Compact module panels for 720x360 landscape */
+  #panel-quota.rpg-module-panel {
+    padding: 10px 10px 7px;
+  }
+
+  .quota-top-row {
+    gap: 5px;
+    margin-bottom: 4px;
+  }
+
+  .quota-selected-label {
+    padding: 3px 6px;
+    font-size: 7px;
+  }
+
+  .quota-controls {
+    gap: 4px;
+  }
+
+  .quota-pools-grid {
+    gap: 4px 7px;
+    margin-bottom: 4px;
+  }
+
+  .quota-pool-card {
+    padding: 3px 6px;
+    gap: 2px;
+  }
+
+  .quota-card-head {
+    font-size: 6.5px;
+  }
+
+  .quota-bar-track {
+    height: 5px;
+    border-width: 1px;
+  }
+
+  .quota-card-meta {
+    font-size: 6px;
+    line-height: 1.15;
+  }
+
+  .quota-status-row {
+    font-size: 11px;
+    line-height: 1.25;
+  }
+
+  .focus-top-row {
+    margin-bottom: 4px;
+  }
+
+  .focus-streak-pill {
+    padding: 3px 6px;
+    font-size: 8px;
+  }
+
+  .focus-main-row {
+    gap: 8px;
+    margin-bottom: 3px;
+  }
+
+  #pomo-timer-display {
+    font-size: 20px;
+    min-width: 100px;
+  }
+
+  .focus-status-row {
+    font-size: 11.5px;
+  }
+
+  .quest-exp-row {
+    margin-bottom: 4px;
+  }
+
+  .quest-list {
+    min-height: 24px;
+    max-height: 44px;
+    margin-bottom: 5px;
+    gap: 3px;
+  }
+
+  .quest-list li {
+    padding: 3px 6px;
+    font-size: 11.5px;
+  }
+
+  #quest-input,
+  #quest-btn-add {
+    height: 26px;
+    font-size: 12px;
+  }
+
+  .mixer-presets-row {
+    gap: 5px;
+    margin-bottom: 5px;
+  }
+
+  .mixer-sliders-grid {
+    gap: 5px 12px;
+  }
+
+  .mixer-label,
+  .mixer-val {
+    font-size: 7px;
+  }
+
+  .pet-stats-grid {
+    gap: 6px;
+    margin-bottom: 4px;
+  }
+
+  .pet-stat-head {
+    font-size: 6.5px;
+  }
+
+  .pet-bar-track {
+    height: 7px;
+  }
+
+  .pet-status-message {
+    font-size: 11.5px;
+    line-height: 1.3;
+    min-height: 16px;
+    max-height: 30px;
+    margin-bottom: 5px;
+  }
+
+  .pet-actions-row {
+    gap: 6px;
+  }
+
+  /* Compact Zen Mode in 720x360 landscape */
+  #app-container.mode-zen .cabin-interior {
+    padding: 10px 8px 18px;
+  }
+
+  #app-container.mode-zen .workspace-stage {
+    padding-left: 76px;
+    gap: 20px;
+  }
+
+  .zen-clock-overlay {
+    padding: 10px 16px;
+    gap: 5px;
+  }
+
+  #zen-clock-time {
+    font-size: clamp(26px, 5.5vw, 40px);
+  }
+
+  #zen-clock-date {
+    font-size: 9px;
+  }
+
+  #zen-sub-info {
+    font-size: 12px;
   }
 }
 
@@ -1339,7 +2666,7 @@ body {
   }
 
   .cabin-interior {
-    padding: 82px 4px 158px;
+    padding: 82px 4px 196px;
   }
 
   .desk-prop {
@@ -1356,12 +2683,54 @@ body {
     right: 4px;
   }
 
+  .workspace-stage {
+    flex-direction: column;
+    justify-content: flex-end;
+    gap: 6px;
+  }
+
+  .main-stage {
+    width: 100%;
+    flex: 1;
+  }
+
+  #rpg-menu-dock {
+    position: static;
+    transform: none;
+    order: 2;
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 3px;
+    padding: 3px;
+  }
+
+  .menu-dock-btn {
+    min-width: 0;
+    width: 100%;
+    padding: 6px 2px;
+    gap: 3px;
+  }
+
+  .menu-dock-icon {
+    width: 12px;
+    height: 12px;
+  }
+
+  .menu-dock-label {
+    font-size: 5px;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
   #mascot-container {
     width: 120px;
     height: 120px;
   }
 
-  #rpg-dialog-box {
+  #rpg-dialog-box,
+  .rpg-module-panel {
     padding: 15px 10px 9px;
   }
 
@@ -1384,6 +2753,85 @@ body {
   .pixel-btn-send {
     padding: 0 9px;
     font-size: 9px;
+  }
+
+  .quota-top-row {
+    gap: 5px;
+    margin-bottom: 6px;
+  }
+
+  .quota-controls {
+    gap: 4px;
+  }
+
+  .quota-controls .pixel-btn-xs {
+    padding: 4px 5px;
+    font-size: 7px;
+  }
+
+  .quota-pools-grid {
+    gap: 5px 6px;
+    margin-bottom: 5px;
+  }
+
+  .quota-pool-card {
+    padding: 5px 6px;
+  }
+
+  .quota-card-head {
+    font-size: 6.5px;
+  }
+
+  .quota-card-meta {
+    font-size: 5.5px;
+  }
+
+  .quota-status-row {
+    font-size: 11.5px;
+  }
+
+  .mixer-sliders-grid {
+    grid-template-columns: 1fr;
+    gap: 7px;
+  }
+
+  .pet-stats-grid {
+    gap: 5px;
+  }
+
+  .pet-actions-row {
+    gap: 5px;
+  }
+
+  .pet-actions-row .pixel-btn {
+    padding: 6px 4px;
+    font-size: 7.5px;
+  }
+
+  #app-container.mode-zen .cabin-interior {
+    padding: 12px 4px 66px;
+  }
+
+  #app-container.mode-zen .workspace-stage {
+    padding-left: 0;
+    gap: 10px;
+  }
+
+  #app-container.mode-zen .zen-clock-overlay {
+    order: 1;
+    margin-top: auto;
+    width: 100%;
+    padding: 12px 14px;
+  }
+
+  #app-container.mode-zen .main-stage {
+    order: 2;
+    flex: 0 0 auto;
+  }
+
+  #app-container.mode-zen #rpg-menu-dock {
+    order: 3;
+    margin-top: auto;
   }
 
   .scene-test-grid {
@@ -1409,6 +2857,20 @@ body {
 
   .space-window-frame {
     max-height: 490px;
+  }
+
+  #rpg-menu-dock {
+    gap: 6px;
+    padding: 5px;
+  }
+
+  .menu-dock-btn {
+    min-width: 60px;
+    padding: 7px 6px;
+  }
+
+  .quest-list {
+    max-height: 110px;
   }
 
   #mascot-container {

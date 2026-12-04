@@ -1,24 +1,50 @@
 /**
  * BiBi AI Companion - Voice & 16-Bit RPG Procedural Audio System
  * Exposes `window.VoiceSystem` using 100% procedural Web Audio API synthesis,
- * Web Speech API recognition (th-TH), and speechSynthesis TTS.
+ * a 4-channel Lo-Fi soundscape mixer, Web Speech API recognition (th-TH), and speechSynthesis TTS.
  */
 (function (global) {
   'use strict';
 
   var STORAGE_KEY_SFX = 'bibi_sfx_enabled';
+  var STORAGE_KEY_MIXER = 'bibi_mixer_volumes';
   var BLIP_BASE_HZ = 250;
   var BLIP_VARIATION_HZ = 15;
   var BLIP_DURATION_SEC = 0.04;
 
+  var MIXER_CHANNELS = ['rain', 'campfire', 'synth', 'purr'];
+  var DEFAULT_MIXER_VOLUMES = {
+    rain: 20,
+    campfire: 0,
+    synth: 25,
+    purr: 0
+  };
+  var MIXER_PRESETS = {
+    study: { rain: 35, campfire: 20, synth: 55, purr: 0 },
+    rainy: { rain: 75, campfire: 45, synth: 25, purr: 20 },
+    nap: { rain: 40, campfire: 30, synth: 0, purr: 65 },
+    reset: { rain: 20, campfire: 0, synth: 25, purr: 0 }
+  };
+
+  // Space Lo-Fi chord progression: Cmaj7 -> Am7 -> Fmaj7 -> G6
+  var LOFI_CHORDS = [
+    [130.81, 196.0, 246.94, 329.63],  // Cmaj7 (C3, G3, B3, E4)
+    [110.0, 164.81, 196.0, 261.63],   // Am7   (A2, E3, G3, C4)
+    [174.61, 220.0, 261.63, 329.63],  // Fmaj7 (F3, A3, C4, E4)
+    [196.0, 246.94, 293.66, 329.63]   // G6    (G3, B3, D4, E4)
+  ];
+  var SYNTH_STEP_MS = 3600;
+
   var sfxEnabled = loadSfxSetting();
+  var mixerVolumes = loadMixerVolumes();
   var audioCtx = null;
   var masterGain = null;
   var hasUserGesture = false;
   var gestureListenersAttached = false;
 
-  var ambientRunning = false;
-  var ambientNodes = null;
+  var mixerRunning = false;
+  var mixerNodes = null;
+  var synthChordIndex = 0;
   var ambientRainActive = null; // null = follow #scene-bg.weather-rain until set explicitly
 
   var activeRecognition = null;
@@ -51,6 +77,75 @@
       }
     } catch (_err) {
       // Ignore storage access errors
+    }
+  }
+
+  function clampVolume(value, fallback) {
+    if (value === null || value === undefined || value === '' || typeof value === 'boolean') {
+      return typeof fallback === 'number' ? fallback : 0;
+    }
+    var num = Number(value);
+    if (!isFinite(num) || isNaN(num)) {
+      return typeof fallback === 'number' ? fallback : 0;
+    }
+    return Math.max(0, Math.min(100, num));
+  }
+
+  function cloneVolumes(volumes) {
+    return {
+      rain: volumes.rain,
+      campfire: volumes.campfire,
+      synth: volumes.synth,
+      purr: volumes.purr
+    };
+  }
+
+  function loadMixerVolumes() {
+    var result = cloneVolumes(DEFAULT_MIXER_VOLUMES);
+    try {
+      if (typeof global.localStorage !== 'undefined' && global.localStorage) {
+        var raw = global.localStorage.getItem(STORAGE_KEY_MIXER);
+        if (raw) {
+          var parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === 'object') {
+            result.rain = clampVolume(parsed.rain, DEFAULT_MIXER_VOLUMES.rain);
+            result.campfire = clampVolume(parsed.campfire, DEFAULT_MIXER_VOLUMES.campfire);
+            result.synth = clampVolume(parsed.synth, DEFAULT_MIXER_VOLUMES.synth);
+            result.purr = clampVolume(parsed.purr, DEFAULT_MIXER_VOLUMES.purr);
+          }
+        }
+      }
+    } catch (_err) {
+      // Ignore malformed JSON or restricted storage errors
+    }
+    return result;
+  }
+
+  function saveMixerVolumes(volumes) {
+    try {
+      if (typeof global.localStorage !== 'undefined' && global.localStorage) {
+        global.localStorage.setItem(STORAGE_KEY_MIXER, JSON.stringify(cloneVolumes(volumes)));
+      }
+    } catch (_err) {
+      // Ignore storage access errors
+    }
+  }
+
+  function dispatchSfxChangeEvent(enabled) {
+    try {
+      var target = (typeof window !== 'undefined' ? window : null) || global;
+      var CustomEvt =
+        (target && typeof target.CustomEvent === 'function' && target.CustomEvent) ||
+        (typeof CustomEvent === 'function' ? CustomEvent : null);
+      if (target && typeof target.dispatchEvent === 'function' && CustomEvt) {
+        target.dispatchEvent(
+          new CustomEvt('bibi:sfx-change', {
+            detail: { enabled: Boolean(enabled) }
+          })
+        );
+      }
+    } catch (_err) {
+      // Ignore event dispatch errors in restricted environments
     }
   }
 
@@ -118,10 +213,59 @@
     }
   }
 
+  function setParamAt(param, value, time) {
+    if (!param) {
+      return;
+    }
+    try {
+      if (typeof param.setValueAtTime === 'function') {
+        param.setValueAtTime(value, time);
+      } else {
+        param.value = value;
+      }
+    } catch (_err) {
+      param.value = value;
+    }
+  }
+
+  function rampParamLinear(param, value, time) {
+    if (!param) {
+      return;
+    }
+    try {
+      if (typeof param.linearRampToValueAtTime === 'function') {
+        param.linearRampToValueAtTime(value, time);
+      } else {
+        param.value = value;
+      }
+    } catch (_err) {
+      param.value = value;
+    }
+  }
+
+  function rampParamExp(param, value, time) {
+    if (!param) {
+      return;
+    }
+    var safeVal = value > 0 ? value : 0.0001;
+    try {
+      if (typeof param.exponentialRampToValueAtTime === 'function') {
+        param.exponentialRampToValueAtTime(safeVal, time);
+      } else {
+        param.value = safeVal;
+      }
+    } catch (_err) {
+      param.value = safeVal;
+    }
+  }
+
   function createCozyNoiseBuffer(ctx) {
     var sampleRate = ctx.sampleRate || 44100;
     var length = Math.floor(sampleRate * 3);
     var buffer = ctx.createBuffer(1, length, sampleRate);
+    if (!buffer || typeof buffer.getChannelData !== 'function') {
+      return buffer;
+    }
     var data = buffer.getChannelData(0);
 
     // Paul Kellet pink noise blended with warm brown noise
@@ -149,34 +293,178 @@
       data[i] = Math.max(-0.8, Math.min(0.8, pink * 0.55 + brown * 1.4));
     }
 
-    // Crossfade loop seam (first/last 512 samples) to prevent loop clicks
+    // Crossfade continuous tail into buffer start so sample[length - 1] -> sample[0] is seamless
     var fadeLen = Math.min(512, Math.floor(length / 4));
     for (var j = 0; j < fadeLen; j += 1) {
+      var tailWhite = Math.random() * 2 - 1;
+      b0 = 0.99886 * b0 + tailWhite * 0.0555179;
+      b1 = 0.99332 * b1 + tailWhite * 0.0750759;
+      b2 = 0.96900 * b2 + tailWhite * 0.1538520;
+      b3 = 0.86650 * b3 + tailWhite * 0.3104856;
+      b4 = 0.55000 * b4 + tailWhite * 0.5329522;
+      b5 = -0.7616 * b5 - tailWhite * 0.0168980;
+      var tailPink = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + tailWhite * 0.5362) * 0.06;
+      b6 = tailWhite * 0.115926;
+
+      brown = (brown + 0.02 * tailWhite) / 1.02;
+      var cont = Math.max(-0.8, Math.min(0.8, tailPink * 0.55 + brown * 1.4));
       var ratio = j / fadeLen;
-      data[j] = data[j] * ratio + data[length - fadeLen + j] * (1 - ratio);
+      data[j] = cont * (1 - ratio) + data[j] * ratio;
     }
 
     return buffer;
   }
 
-  function applyAmbientRainMix(ctx, nodes, raining) {
+  function createCampfireCrackleBuffer(ctx) {
+    var sampleRate = ctx.sampleRate || 44100;
+    var length = Math.floor(sampleRate * 4);
+    var buffer = ctx.createBuffer(1, length, sampleRate);
+    if (!buffer || typeof buffer.getChannelData !== 'function') {
+      return buffer;
+    }
+    var data = buffer.getChannelData(0);
+
+    var brown = 0;
+    var popEnv = 0;
+    var popSign = 1;
+    var popDecay = Math.exp(-1 / Math.max(8, sampleRate * 0.0018));
+
+    for (var i = 0; i < length; i += 1) {
+      var white = Math.random() * 2 - 1;
+      brown = (brown + 0.025 * white) / 1.025;
+
+      // Sparse subtle wood crackle impulses (avoid triggering right before loop wrap)
+      if (i < length - 128 && Math.random() < 0.00042) {
+        popEnv = 0.35 + Math.random() * 0.55;
+        popSign = Math.random() < 0.5 ? -1 : 1;
+      } else {
+        popEnv *= popDecay;
+      }
+
+      var crackle = popEnv * popSign * (0.55 + Math.random() * 0.45);
+      var rumble = brown * 0.45;
+      data[i] = Math.max(-0.9, Math.min(0.9, crackle + rumble));
+    }
+
+    // Crossfade continuous tail into buffer start to prevent loop clicks
+    var fadeLen = Math.min(512, Math.floor(length / 4));
+    for (var j = 0; j < fadeLen; j += 1) {
+      var tailWhite = Math.random() * 2 - 1;
+      brown = (brown + 0.025 * tailWhite) / 1.025;
+      popEnv *= popDecay;
+      var tailCrackle = popEnv * popSign * (0.55 + Math.random() * 0.45);
+      var tailRumble = brown * 0.45;
+      var cont = Math.max(-0.9, Math.min(0.9, tailCrackle + tailRumble));
+      var ratio = j / fadeLen;
+      data[j] = cont * (1 - ratio) + data[j] * ratio;
+    }
+
+    return buffer;
+  }
+
+  function computeChannelTargetGain(channel, volume, raining) {
+    var norm = clampVolume(volume, 0) / 100;
+    if (norm <= 0) {
+      return 0;
+    }
+    switch (channel) {
+      case 'rain':
+        return raining
+          ? Math.min(0.085, norm * 0.06 + 0.016)
+          : norm * 0.06;
+      case 'campfire':
+        return norm * 0.085;
+      case 'synth':
+        return norm * 0.06;
+      case 'purr':
+        return norm * 0.085;
+      default:
+        return 0;
+    }
+  }
+
+  function applyRainMix(ctx, nodes, raining, immediate) {
     if (!ctx || !nodes) {
       return;
     }
     var now = ctx.currentTime || 0;
-    var targetCutoff = raining ? 1750 : 620;
-    var targetNoiseGain = raining ? 0.032 : 0.008;
+    var targetCutoff = raining ? 1850 : 1500;
+    var targetGain = computeChannelTargetGain('rain', mixerVolumes.rain, raining);
 
-    if (nodes.noiseFilter) {
-      setAudioParam(nodes.noiseFilter.frequency, targetCutoff, now, 0.45);
+    if (nodes.rainFilter) {
+      setAudioParam(nodes.rainFilter.frequency, targetCutoff, now, immediate ? 0 : 0.45);
     }
-    if (nodes.noiseGain) {
-      setAudioParam(nodes.noiseGain.gain, targetNoiseGain, now, 0.45);
+    if (nodes.rainGain) {
+      setAudioParam(nodes.rainGain.gain, targetGain, now, immediate ? 0 : 0.14);
     }
   }
 
-  function startAmbient() {
-    if (!sfxEnabled || ambientRunning) {
+  function updateMixerGains(immediate) {
+    if (!mixerRunning || !mixerNodes || !audioCtx) {
+      return;
+    }
+    var now = audioCtx.currentTime || 0;
+    var ramp = immediate ? 0 : 0.12;
+    var raining = isRainCurrentlyActive();
+
+    applyRainMix(audioCtx, mixerNodes, raining, immediate);
+
+    if (mixerNodes.campfireGain) {
+      setAudioParam(
+        mixerNodes.campfireGain.gain,
+        computeChannelTargetGain('campfire', mixerVolumes.campfire, raining),
+        now,
+        ramp
+      );
+    }
+    if (mixerNodes.synthGain) {
+      setAudioParam(
+        mixerNodes.synthGain.gain,
+        computeChannelTargetGain('synth', mixerVolumes.synth, raining),
+        now,
+        ramp
+      );
+    }
+    if (mixerNodes.purrGain) {
+      setAudioParam(
+        mixerNodes.purrGain.gain,
+        computeChannelTargetGain('purr', mixerVolumes.purr, raining),
+        now,
+        ramp
+      );
+    }
+  }
+
+  function stepSynthChord(ctx, nodes) {
+    if (!ctx || !nodes || !nodes.synthVoices || ctx.state === 'suspended') {
+      return;
+    }
+    synthChordIndex = (synthChordIndex + 1) % LOFI_CHORDS.length;
+    var chord = LOFI_CHORDS[synthChordIndex];
+    var now = ctx.currentTime || 0;
+
+    // Gentle lo-fi tape breath dip on chord transitions when setTargetAtTime is supported
+    if (
+      nodes.synthBreathGain &&
+      nodes.synthBreathGain.gain &&
+      typeof nodes.synthBreathGain.gain.setTargetAtTime === 'function'
+    ) {
+      try {
+        nodes.synthBreathGain.gain.setTargetAtTime(0.72, now, 0.08);
+        nodes.synthBreathGain.gain.setTargetAtTime(1.0, now + 0.14, 0.28);
+      } catch (_err) {}
+    }
+
+    for (var i = 0; i < nodes.synthVoices.length; i += 1) {
+      var voice = nodes.synthVoices[i];
+      var baseFreq = chord[voice.chordToneIndex % chord.length];
+      var targetFreq = voice.hasDetune ? baseFreq : baseFreq * voice.freqRatio;
+      setAudioParam(voice.osc.frequency, targetFreq, now, 0.075);
+    }
+  }
+
+  function startMixer() {
+    if (!sfxEnabled || mixerRunning) {
       return;
     }
     var ctx = ensureAudioContext();
@@ -196,165 +484,356 @@
       var now = ctx.currentTime || 0;
       var dest = getDestinationNode(ctx);
       var raining = isRainCurrentlyActive();
+      var hasBiquad = typeof ctx.createBiquadFilter === 'function';
 
-      var ambientBus = ctx.createGain();
-      ambientBus.gain.value = 0.0001;
-      ambientBus.connect(dest);
-      if (typeof ambientBus.gain.linearRampToValueAtTime === 'function') {
-        ambientBus.gain.setValueAtTime(0.0001, now);
-        ambientBus.gain.linearRampToValueAtTime(1.0, now + 0.6);
+      var mixerBus = ctx.createGain();
+      mixerBus.gain.value = 0.0001;
+      mixerBus.connect(dest);
+      if (typeof mixerBus.gain.linearRampToValueAtTime === 'function') {
+        setParamAt(mixerBus.gain, 0.0001, now);
+        rampParamLinear(mixerBus.gain, 1.0, now + 0.55);
       } else {
-        ambientBus.gain.value = 1.0;
+        mixerBus.gain.value = 1.0;
       }
 
-      // 1. Cozy filtered pink/brown noise (soft vinyl warmth / rain outside window)
+      var sources = [];
+      var oscillators = [];
+
+      // ------------------------------------------------------------------
+      // Channel 1: Rain (Seamless pink/brown noise -> ~1500Hz low-pass)
+      // ------------------------------------------------------------------
       var noiseBuffer = createCozyNoiseBuffer(ctx);
-      var noiseSource = ctx.createBufferSource();
-      noiseSource.buffer = noiseBuffer;
-      noiseSource.loop = true;
+      var rainSource = ctx.createBufferSource();
+      rainSource.buffer = noiseBuffer;
+      rainSource.loop = true;
 
-      var noiseFilter = typeof ctx.createBiquadFilter === 'function' ? ctx.createBiquadFilter() : null;
-      if (noiseFilter) {
-        noiseFilter.type = 'lowpass';
-        noiseFilter.frequency.value = raining ? 1750 : 620;
-        noiseFilter.Q.value = 0.6;
+      var rainFilter = hasBiquad ? ctx.createBiquadFilter() : null;
+      if (rainFilter) {
+        rainFilter.type = 'lowpass';
+        rainFilter.frequency.value = raining ? 1850 : 1500;
+        rainFilter.Q.value = 0.65;
       }
 
-      var noiseGain = ctx.createGain();
-      noiseGain.gain.value = raining ? 0.032 : 0.008;
+      var rainGain = ctx.createGain();
+      rainGain.gain.value = computeChannelTargetGain('rain', mixerVolumes.rain, raining);
 
-      if (noiseFilter) {
-        noiseSource.connect(noiseFilter);
-        noiseFilter.connect(noiseGain);
+      if (rainFilter) {
+        rainSource.connect(rainFilter);
+        rainFilter.connect(rainGain);
       } else {
-        noiseSource.connect(noiseGain);
+        rainSource.connect(rainGain);
       }
-      noiseGain.connect(ambientBus);
-      noiseSource.start(now);
+      rainGain.connect(mixerBus);
+      rainSource.start(now);
+      sources.push(rainSource);
 
-      // 2. Subtle warm low-pass lo-fi pad drone (C3 + G3 + soft B3)
-      var padFilter = typeof ctx.createBiquadFilter === 'function' ? ctx.createBiquadFilter() : null;
-      if (padFilter) {
-        padFilter.type = 'lowpass';
-        padFilter.frequency.value = 340;
-        padFilter.Q.value = 0.7;
-      }
+      // ------------------------------------------------------------------
+      // Channel 2: Campfire (Procedural crackle pops + ~180Hz warm rumble)
+      // ------------------------------------------------------------------
+      var crackleBuffer = createCampfireCrackleBuffer(ctx);
+      var campfireGain = ctx.createGain();
+      campfireGain.gain.value = computeChannelTargetGain('campfire', mixerVolumes.campfire, raining);
+      campfireGain.connect(mixerBus);
 
-      var padGain = ctx.createGain();
-      padGain.gain.value = 0.015;
+      var crackleSource = ctx.createBufferSource();
+      crackleSource.buffer = crackleBuffer;
+      crackleSource.loop = true;
 
-      if (padFilter) {
-        padFilter.connect(padGain);
-      }
-      padGain.connect(ambientBus);
-
-      var padTarget = padFilter || padGain;
-      var padSpecs = [
-        { freq: 130.81, type: 'sine', gain: 0.55 },     // C3
-        { freq: 196.0, type: 'triangle', gain: 0.3 },   // G3
-        { freq: 246.94, type: 'sine', gain: 0.15 }      // B3
-      ];
-
-      var padOscillators = [];
-      for (var i = 0; i < padSpecs.length; i += 1) {
-        var spec = padSpecs[i];
-        var osc = ctx.createOscillator();
-        var oscGain = ctx.createGain();
-        osc.type = spec.type;
-        osc.frequency.value = spec.freq;
-        oscGain.gain.value = spec.gain;
-        osc.connect(oscGain);
-        oscGain.connect(padTarget);
-        osc.start(now);
-        padOscillators.push(osc);
+      var crackleFilter = hasBiquad ? ctx.createBiquadFilter() : null;
+      if (crackleFilter) {
+        crackleFilter.type = 'bandpass';
+        crackleFilter.frequency.value = 1400;
+        crackleFilter.Q.value = 1.4;
       }
 
-      // Gentle slow LFO breathing on pad filter
-      var lfoOsc = null;
-      if (padFilter) {
-        lfoOsc = ctx.createOscillator();
-        var lfoGain = ctx.createGain();
-        lfoOsc.type = 'sine';
-        lfoOsc.frequency.value = 0.08;
-        lfoGain.gain.value = 55;
-        lfoOsc.connect(lfoGain);
-        lfoGain.connect(padFilter.frequency);
-        lfoOsc.start(now);
+      var crackleLayerGain = ctx.createGain();
+      crackleLayerGain.gain.value = 0.68;
+
+      if (crackleFilter) {
+        crackleSource.connect(crackleFilter);
+        crackleFilter.connect(crackleLayerGain);
+      } else {
+        crackleSource.connect(crackleLayerGain);
+      }
+      crackleLayerGain.connect(campfireGain);
+      crackleSource.start(now);
+      sources.push(crackleSource);
+
+      var rumbleSource = ctx.createBufferSource();
+      rumbleSource.buffer = noiseBuffer;
+      rumbleSource.loop = true;
+
+      var rumbleFilter = hasBiquad ? ctx.createBiquadFilter() : null;
+      if (rumbleFilter) {
+        rumbleFilter.type = 'lowpass';
+        rumbleFilter.frequency.value = 180;
+        rumbleFilter.Q.value = 0.8;
       }
 
-      ambientNodes = {
-        ambientBus: ambientBus,
-        noiseSource: noiseSource,
-        noiseFilter: noiseFilter,
-        noiseGain: noiseGain,
-        padFilter: padFilter,
-        padGain: padGain,
-        padOscillators: padOscillators,
-        lfoOsc: lfoOsc
+      var rumbleLayerGain = ctx.createGain();
+      rumbleLayerGain.gain.value = 0.6;
+
+      if (rumbleFilter) {
+        rumbleSource.connect(rumbleFilter);
+        rumbleFilter.connect(rumbleLayerGain);
+      } else {
+        rumbleSource.connect(rumbleLayerGain);
+      }
+      rumbleLayerGain.connect(campfireGain);
+      rumbleSource.start(now);
+      sources.push(rumbleSource);
+
+      // Gentle flame flicker LFO on campfire rumble filter
+      if (rumbleFilter) {
+        try {
+          var flameLfo = ctx.createOscillator();
+          var flameLfoGain = ctx.createGain();
+          flameLfo.type = 'sine';
+          flameLfo.frequency.value = 0.65;
+          flameLfoGain.gain.value = 35;
+          flameLfo.connect(flameLfoGain);
+          flameLfoGain.connect(rumbleFilter.frequency);
+          flameLfo.start(now);
+          oscillators.push(flameLfo);
+        } catch (_flameErr) {}
+      }
+
+      // ------------------------------------------------------------------
+      // Channel 3: Synth (Cmaj7 -> Am7 -> Fmaj7 -> G6 detuned pad @ ~480Hz)
+      // ------------------------------------------------------------------
+      var synthFilter = hasBiquad ? ctx.createBiquadFilter() : null;
+      if (synthFilter) {
+        synthFilter.type = 'lowpass';
+        synthFilter.frequency.value = 480;
+        synthFilter.Q.value = 0.7;
+      }
+
+      var synthBreathGain = ctx.createGain();
+      synthBreathGain.gain.value = 1.0;
+
+      var synthGain = ctx.createGain();
+      synthGain.gain.value = computeChannelTargetGain('synth', mixerVolumes.synth, raining);
+
+      if (synthFilter) {
+        synthFilter.connect(synthBreathGain);
+      }
+      synthBreathGain.connect(synthGain);
+      synthGain.connect(mixerBus);
+
+      var synthTarget = synthFilter || synthBreathGain;
+      var initialChord = LOFI_CHORDS[synthChordIndex % LOFI_CHORDS.length];
+      var synthVoices = [];
+
+      for (var c = 0; c < initialChord.length; c += 1) {
+        var toneFreq = initialChord[c];
+
+        // Warm sine voice (-5 cents detune)
+        var sinOsc = ctx.createOscillator();
+        var sinGain = ctx.createGain();
+        var sinHasDetune = Boolean(sinOsc.detune && typeof sinOsc.detune === 'object');
+        sinOsc.type = 'sine';
+        sinOsc.frequency.value = sinHasDetune ? toneFreq : toneFreq * 0.997;
+        if (sinHasDetune) {
+          sinOsc.detune.value = -5;
+        }
+        sinGain.gain.value = 0.56;
+        sinOsc.connect(sinGain);
+        sinGain.connect(synthTarget);
+        sinOsc.start(now);
+        oscillators.push(sinOsc);
+        synthVoices.push({
+          osc: sinOsc,
+          chordToneIndex: c,
+          hasDetune: sinHasDetune,
+          freqRatio: 0.997
+        });
+
+        // Warm triangle harmonic voice (+6 cents detune)
+        var triOsc = ctx.createOscillator();
+        var triGain = ctx.createGain();
+        var triHasDetune = Boolean(triOsc.detune && typeof triOsc.detune === 'object');
+        triOsc.type = 'triangle';
+        triOsc.frequency.value = triHasDetune ? toneFreq : toneFreq * 1.0035;
+        if (triHasDetune) {
+          triOsc.detune.value = 6;
+        }
+        triGain.gain.value = 0.3;
+        triOsc.connect(triGain);
+        triGain.connect(synthTarget);
+        triOsc.start(now);
+        oscillators.push(triOsc);
+        synthVoices.push({
+          osc: triOsc,
+          chordToneIndex: c,
+          hasDetune: triHasDetune,
+          freqRatio: 1.0035
+        });
+      }
+
+      if (synthFilter) {
+        try {
+          var synthLfo = ctx.createOscillator();
+          var synthLfoGain = ctx.createGain();
+          synthLfo.type = 'sine';
+          synthLfo.frequency.value = 0.08;
+          synthLfoGain.gain.value = 65;
+          synthLfo.connect(synthLfoGain);
+          synthLfoGain.connect(synthFilter.frequency);
+          synthLfo.start(now);
+          oscillators.push(synthLfo);
+        } catch (_synthLfoErr) {}
+      }
+
+      // ------------------------------------------------------------------
+      // Channel 4: Purr (28Hz + 56Hz warm low-pass + 0.28Hz breathing LFO)
+      // ------------------------------------------------------------------
+      var purrFilter = hasBiquad ? ctx.createBiquadFilter() : null;
+      if (purrFilter) {
+        purrFilter.type = 'lowpass';
+        purrFilter.frequency.value = 160;
+        purrFilter.Q.value = 0.8;
+      }
+
+      var purrModGain = ctx.createGain();
+      purrModGain.gain.value = 0.65;
+
+      var purrGain = ctx.createGain();
+      purrGain.gain.value = computeChannelTargetGain('purr', mixerVolumes.purr, raining);
+
+      if (purrFilter) {
+        purrFilter.connect(purrModGain);
+      }
+      purrModGain.connect(purrGain);
+      purrGain.connect(mixerBus);
+
+      var purrTarget = purrFilter || purrModGain;
+
+      var purrOsc28 = ctx.createOscillator();
+      var purrGain28 = ctx.createGain();
+      purrOsc28.type = 'sine';
+      purrOsc28.frequency.value = 28;
+      purrGain28.gain.value = 0.62;
+      purrOsc28.connect(purrGain28);
+      purrGain28.connect(purrTarget);
+      purrOsc28.start(now);
+      oscillators.push(purrOsc28);
+
+      var purrOsc56 = ctx.createOscillator();
+      var purrGain56 = ctx.createGain();
+      purrOsc56.type = 'triangle';
+      purrOsc56.frequency.value = 56;
+      purrGain56.gain.value = 0.42;
+      purrOsc56.connect(purrGain56);
+      purrGain56.connect(purrTarget);
+      purrOsc56.start(now);
+      oscillators.push(purrOsc56);
+
+      try {
+        var purrLfo = ctx.createOscillator();
+        var purrLfoGain = ctx.createGain();
+        purrLfo.type = 'sine';
+        purrLfo.frequency.value = 0.28;
+        purrLfoGain.gain.value = 0.32;
+        purrLfo.connect(purrLfoGain);
+        purrLfoGain.connect(purrModGain.gain);
+        purrLfo.start(now);
+        oscillators.push(purrLfo);
+      } catch (_purrLfoErr) {}
+
+      var nodes = {
+        mixerBus: mixerBus,
+        sources: sources,
+        oscillators: oscillators,
+        rainFilter: rainFilter,
+        rainGain: rainGain,
+        campfireGain: campfireGain,
+        synthFilter: synthFilter,
+        synthBreathGain: synthBreathGain,
+        synthGain: synthGain,
+        synthVoices: synthVoices,
+        purrFilter: purrFilter,
+        purrModGain: purrModGain,
+        purrGain: purrGain,
+        synthIntervalId: null
       };
-      ambientRunning = true;
+
+      nodes.synthIntervalId = setInterval(function () {
+        if (!mixerRunning || mixerNodes !== nodes || !sfxEnabled) {
+          return;
+        }
+        stepSynthChord(audioCtx, nodes);
+      }, SYNTH_STEP_MS);
+
+      mixerNodes = nodes;
+      mixerRunning = true;
     } catch (_err) {
-      ambientRunning = false;
-      ambientNodes = null;
+      mixerRunning = false;
+      mixerNodes = null;
     }
   }
 
-  function stopAmbient() {
-    if (!ambientRunning && !ambientNodes) {
+  function stopMixer() {
+    if (!mixerRunning && !mixerNodes) {
       return;
     }
-    var nodes = ambientNodes;
+    var nodes = mixerNodes;
     var ctx = audioCtx;
-    ambientRunning = false;
-    ambientNodes = null;
+    mixerRunning = false;
+    mixerNodes = null;
 
     if (!nodes) {
       return;
     }
 
+    if (nodes.synthIntervalId !== null && nodes.synthIntervalId !== undefined) {
+      clearInterval(nodes.synthIntervalId);
+      nodes.synthIntervalId = null;
+    }
+
     var stopDelayMs = 160;
-    if (ctx && nodes.ambientBus && nodes.ambientBus.gain) {
+    if (ctx && nodes.mixerBus && nodes.mixerBus.gain) {
       var now = ctx.currentTime || 0;
       try {
-        if (typeof nodes.ambientBus.gain.cancelScheduledValues === 'function') {
-          nodes.ambientBus.gain.cancelScheduledValues(now);
+        if (typeof nodes.mixerBus.gain.cancelScheduledValues === 'function') {
+          nodes.mixerBus.gain.cancelScheduledValues(now);
         }
-        if (typeof nodes.ambientBus.gain.linearRampToValueAtTime === 'function') {
-          nodes.ambientBus.gain.setValueAtTime(nodes.ambientBus.gain.value, now);
-          nodes.ambientBus.gain.linearRampToValueAtTime(0.0001, now + 0.14);
+        if (typeof nodes.mixerBus.gain.linearRampToValueAtTime === 'function') {
+          nodes.mixerBus.gain.setValueAtTime(nodes.mixerBus.gain.value, now);
+          nodes.mixerBus.gain.linearRampToValueAtTime(0.0001, now + 0.14);
         } else {
-          nodes.ambientBus.gain.value = 0;
+          nodes.mixerBus.gain.value = 0;
         }
       } catch (_err) {
-        nodes.ambientBus.gain.value = 0;
+        nodes.mixerBus.gain.value = 0;
       }
     } else {
       stopDelayMs = 0;
     }
 
     setTimeout(function () {
-      try {
-        if (nodes.noiseSource && typeof nodes.noiseSource.stop === 'function') {
-          nodes.noiseSource.stop();
-        }
-      } catch (_e1) {}
-      if (nodes.padOscillators) {
-        for (var i = 0; i < nodes.padOscillators.length; i += 1) {
+      if (nodes.sources) {
+        for (var i = 0; i < nodes.sources.length; i += 1) {
           try {
-            nodes.padOscillators[i].stop();
+            if (nodes.sources[i] && typeof nodes.sources[i].stop === 'function') {
+              nodes.sources[i].stop();
+            }
+          } catch (_e1) {}
+        }
+      }
+      if (nodes.oscillators) {
+        for (var j = 0; j < nodes.oscillators.length; j += 1) {
+          try {
+            if (nodes.oscillators[j] && typeof nodes.oscillators[j].stop === 'function') {
+              nodes.oscillators[j].stop();
+            }
           } catch (_e2) {}
         }
       }
       try {
-        if (nodes.lfoOsc && typeof nodes.lfoOsc.stop === 'function') {
-          nodes.lfoOsc.stop();
+        if (nodes.mixerBus && typeof nodes.mixerBus.disconnect === 'function') {
+          nodes.mixerBus.disconnect();
         }
       } catch (_e3) {}
-      try {
-        if (nodes.ambientBus && typeof nodes.ambientBus.disconnect === 'function') {
-          nodes.ambientBus.disconnect();
-        }
-      } catch (_e4) {}
     }, stopDelayMs);
   }
 
@@ -369,8 +848,8 @@
       try {
         return Promise.resolve(ctx.resume())
           .then(function () {
-            if (sfxEnabled && !ambientRunning) {
-              startAmbient();
+            if (sfxEnabled && !mixerRunning) {
+              startMixer();
             }
             return ctx;
           })
@@ -382,8 +861,8 @@
       }
     }
 
-    if (sfxEnabled && !ambientRunning) {
-      startAmbient();
+    if (sfxEnabled && !mixerRunning) {
+      startMixer();
     }
     return Promise.resolve(ctx);
   }
@@ -421,6 +900,29 @@
 
   attachGestureListeners();
 
+  function runSfx(renderFn) {
+    if (!sfxEnabled) {
+      return;
+    }
+    var ctx = ensureAudioContext();
+    if (!ctx) {
+      return;
+    }
+    if (ctx.state === 'suspended') {
+      unlockAudio().then(function (resumedCtx) {
+        if (sfxEnabled && resumedCtx && resumedCtx.state !== 'suspended') {
+          renderFn(resumedCtx);
+        }
+      });
+      return;
+    }
+    hasUserGesture = true;
+    if (!mixerRunning) {
+      startMixer();
+    }
+    renderFn(ctx);
+  }
+
   function renderBlip(ctx) {
     if (
       !ctx ||
@@ -450,11 +952,11 @@
       var triOsc = ctx.createOscillator();
       var triGain = ctx.createGain();
       triOsc.type = 'triangle';
-      triOsc.frequency.setValueAtTime(freq, now);
+      setParamAt(triOsc.frequency, freq, now);
 
-      triGain.gain.setValueAtTime(0.0001, now);
-      triGain.gain.linearRampToValueAtTime(0.06, now + 0.006);
-      triGain.gain.exponentialRampToValueAtTime(0.0001, now + BLIP_DURATION_SEC);
+      setParamAt(triGain.gain, 0.0001, now);
+      rampParamLinear(triGain.gain, 0.06, now + 0.006);
+      rampParamExp(triGain.gain, 0.0001, now + BLIP_DURATION_SEC);
 
       triOsc.connect(triGain);
       triGain.connect(target);
@@ -463,11 +965,11 @@
       var sqOsc = ctx.createOscillator();
       var sqGain = ctx.createGain();
       sqOsc.type = 'square';
-      sqOsc.frequency.setValueAtTime(freq, now);
+      setParamAt(sqOsc.frequency, freq, now);
 
-      sqGain.gain.setValueAtTime(0.0001, now);
-      sqGain.gain.linearRampToValueAtTime(0.015, now + 0.005);
-      sqGain.gain.exponentialRampToValueAtTime(0.0001, now + BLIP_DURATION_SEC - 0.004);
+      setParamAt(sqGain.gain, 0.0001, now);
+      rampParamLinear(sqGain.gain, 0.015, now + 0.005);
+      rampParamExp(sqGain.gain, 0.0001, now + BLIP_DURATION_SEC - 0.004);
 
       sqOsc.connect(sqGain);
       sqGain.connect(target);
@@ -519,13 +1021,13 @@
       var osc1 = ctx.createOscillator();
       var gain1 = ctx.createGain();
       osc1.type = 'triangle';
-      osc1.frequency.setValueAtTime(520, now);
-      osc1.frequency.exponentialRampToValueAtTime(780, now + 0.07);
-      osc1.frequency.exponentialRampToValueAtTime(700, now + 0.11);
+      setParamAt(osc1.frequency, 520, now);
+      rampParamExp(osc1.frequency, 780, now + 0.07);
+      rampParamExp(osc1.frequency, 700, now + 0.11);
 
-      gain1.gain.setValueAtTime(0.0001, now);
-      gain1.gain.linearRampToValueAtTime(0.075, now + 0.015);
-      gain1.gain.exponentialRampToValueAtTime(0.0001, now + 0.115);
+      setParamAt(gain1.gain, 0.0001, now);
+      rampParamLinear(gain1.gain, 0.075, now + 0.015);
+      rampParamExp(gain1.gain, 0.0001, now + 0.115);
 
       osc1.connect(gain1);
       gain1.connect(dest);
@@ -537,13 +1039,13 @@
       var osc2 = ctx.createOscillator();
       var gain2 = ctx.createGain();
       osc2.type = 'triangle';
-      osc2.frequency.setValueAtTime(640, t2);
-      osc2.frequency.exponentialRampToValueAtTime(780, t2 + 0.055);
-      osc2.frequency.exponentialRampToValueAtTime(620, t2 + 0.15);
+      setParamAt(osc2.frequency, 640, t2);
+      rampParamExp(osc2.frequency, 780, t2 + 0.055);
+      rampParamExp(osc2.frequency, 620, t2 + 0.15);
 
-      gain2.gain.setValueAtTime(0.0001, t2);
-      gain2.gain.linearRampToValueAtTime(0.07, t2 + 0.02);
-      gain2.gain.exponentialRampToValueAtTime(0.0001, t2 + 0.16);
+      setParamAt(gain2.gain, 0.0001, t2);
+      rampParamLinear(gain2.gain, 0.07, t2 + 0.02);
+      rampParamExp(gain2.gain, 0.0001, t2 + 0.16);
 
       osc2.connect(gain2);
       gain2.connect(dest);
@@ -558,14 +1060,299 @@
    * Synthesizes a 2-note 16-bit space-cat chirp when the user taps the mascot.
    */
   function playMascotChirp() {
-    if (!sfxEnabled) {
+    runSfx(renderMascotChirp);
+  }
+
+  function renderMenuSelect(ctx) {
+    if (
+      !ctx ||
+      ctx.state === 'suspended' ||
+      typeof ctx.createOscillator !== 'function' ||
+      typeof ctx.createGain !== 'function'
+    ) {
       return;
     }
-    unlockAudio().then(function (ctx) {
-      if (sfxEnabled && ctx && ctx.state !== 'suspended') {
-        renderMascotChirp(ctx);
+
+    try {
+      var now = ctx.currentTime || 0;
+      var dest = getDestinationNode(ctx);
+
+      // Tone 1: crisp 520Hz triangle cursor chirp (~30ms)
+      var osc1 = ctx.createOscillator();
+      var gain1 = ctx.createGain();
+      osc1.type = 'triangle';
+      setParamAt(osc1.frequency, 520, now);
+
+      setParamAt(gain1.gain, 0.0001, now);
+      rampParamLinear(gain1.gain, 0.05, now + 0.005);
+      rampParamExp(gain1.gain, 0.0001, now + 0.032);
+
+      osc1.connect(gain1);
+      gain1.connect(dest);
+      osc1.start(now);
+      osc1.stop(now + 0.035);
+
+      // Tone 2: crisp 780Hz triangle cursor chirp (~37ms, total ~65ms)
+      var t2 = now + 0.028;
+      var osc2 = ctx.createOscillator();
+      var gain2 = ctx.createGain();
+      osc2.type = 'triangle';
+      setParamAt(osc2.frequency, 780, t2);
+
+      setParamAt(gain2.gain, 0.0001, t2);
+      rampParamLinear(gain2.gain, 0.055, t2 + 0.005);
+      rampParamExp(gain2.gain, 0.0001, now + 0.065);
+
+      osc2.connect(gain2);
+      gain2.connect(dest);
+      osc2.start(t2);
+      osc2.stop(now + 0.068);
+    } catch (_err) {
+      // Ignore synthesis errors
+    }
+  }
+
+  /**
+   * Synthesizes a crisp 2-tone 16-bit RPG menu cursor chirp (~65ms).
+   */
+  function playMenuSelect() {
+    runSfx(renderMenuSelect);
+  }
+
+  function renderQuestComplete(ctx) {
+    if (
+      !ctx ||
+      ctx.state === 'suspended' ||
+      typeof ctx.createOscillator !== 'function' ||
+      typeof ctx.createGain !== 'function'
+    ) {
+      return;
+    }
+
+    try {
+      var now = ctx.currentTime || 0;
+      var dest = getDestinationNode(ctx);
+
+      var filter = typeof ctx.createBiquadFilter === 'function' ? ctx.createBiquadFilter() : null;
+      if (filter) {
+        filter.type = 'lowpass';
+        filter.frequency.value = 1800;
+        filter.connect(dest);
       }
-    });
+      var target = filter || dest;
+
+      var notes = [
+        { freq: 523.25, offset: 0.0, dur: 0.11, peak: 0.065 },   // C5
+        { freq: 659.25, offset: 0.085, dur: 0.11, peak: 0.065 }, // E5
+        { freq: 783.99, offset: 0.17, dur: 0.11, peak: 0.068 },  // G5
+        { freq: 1046.5, offset: 0.255, dur: 0.36, peak: 0.075 }  // C6
+      ];
+
+      for (var i = 0; i < notes.length; i += 1) {
+        var n = notes[i];
+        var t = now + n.offset;
+
+        var triOsc = ctx.createOscillator();
+        var triGain = ctx.createGain();
+        triOsc.type = 'triangle';
+        setParamAt(triOsc.frequency, n.freq, t);
+        setParamAt(triGain.gain, 0.0001, t);
+        rampParamLinear(triGain.gain, n.peak, t + 0.008);
+        rampParamExp(triGain.gain, 0.0001, t + n.dur);
+        triOsc.connect(triGain);
+        triGain.connect(target);
+        triOsc.start(t);
+        triOsc.stop(t + n.dur + 0.01);
+
+        var sqOsc = ctx.createOscillator();
+        var sqGain = ctx.createGain();
+        sqOsc.type = 'square';
+        setParamAt(sqOsc.frequency, n.freq, t);
+        setParamAt(sqGain.gain, 0.0001, t);
+        rampParamLinear(sqGain.gain, n.peak * 0.2, t + 0.006);
+        rampParamExp(sqGain.gain, 0.0001, t + n.dur * 0.85);
+        sqOsc.connect(sqGain);
+        sqGain.connect(target);
+        sqOsc.start(t);
+        sqOsc.stop(t + n.dur + 0.01);
+      }
+    } catch (_err) {
+      // Ignore synthesis errors
+    }
+  }
+
+  /**
+   * Synthesizes a joyful 4-note 16-bit RPG arpeggio (C5 -> E5 -> G5 -> C6).
+   */
+  function playQuestComplete() {
+    runSfx(renderQuestComplete);
+  }
+
+  function renderTimerAlarm(ctx) {
+    if (
+      !ctx ||
+      ctx.state === 'suspended' ||
+      typeof ctx.createOscillator !== 'function' ||
+      typeof ctx.createGain !== 'function'
+    ) {
+      return;
+    }
+
+    try {
+      var now = ctx.currentTime || 0;
+      var dest = getDestinationNode(ctx);
+
+      var chimes = [
+        { freq: 783.99, offset: 0.0, dur: 0.36 },  // G5
+        { freq: 659.25, offset: 0.22, dur: 0.36 }, // E5
+        { freq: 1046.5, offset: 0.44, dur: 0.62 }  // C6
+      ];
+
+      for (var i = 0; i < chimes.length; i += 1) {
+        var c = chimes[i];
+        var t = now + c.offset;
+
+        // Warm sine bell body
+        var sinOsc = ctx.createOscillator();
+        var sinGain = ctx.createGain();
+        sinOsc.type = 'sine';
+        setParamAt(sinOsc.frequency, c.freq, t);
+        setParamAt(sinGain.gain, 0.0001, t);
+        rampParamLinear(sinGain.gain, 0.06, t + 0.014);
+        rampParamExp(sinGain.gain, 0.0001, t + c.dur);
+        sinOsc.connect(sinGain);
+        sinGain.connect(dest);
+        sinOsc.start(t);
+        sinOsc.stop(t + c.dur + 0.015);
+
+        // Soft 16-bit triangle shimmer blend
+        var triOsc = ctx.createOscillator();
+        var triGain = ctx.createGain();
+        triOsc.type = 'triangle';
+        setParamAt(triOsc.frequency, c.freq, t);
+        setParamAt(triGain.gain, 0.0001, t);
+        rampParamLinear(triGain.gain, 0.028, t + 0.012);
+        rampParamExp(triGain.gain, 0.0001, t + c.dur * 0.9);
+        triOsc.connect(triGain);
+        triGain.connect(dest);
+        triOsc.start(t);
+        triOsc.stop(t + c.dur + 0.015);
+      }
+    } catch (_err) {
+      // Ignore synthesis errors
+    }
+  }
+
+  /**
+   * Synthesizes a warm cozy 3-chime 16-bit notification bell (G5 -> E5 -> C6).
+   */
+  function playTimerAlarm() {
+    runSfx(renderTimerAlarm);
+  }
+
+  function renderPurrBurst(ctx) {
+    if (
+      !ctx ||
+      ctx.state === 'suspended' ||
+      typeof ctx.createOscillator !== 'function' ||
+      typeof ctx.createGain !== 'function'
+    ) {
+      return;
+    }
+
+    try {
+      var now = ctx.currentTime || 0;
+      var dest = getDestinationNode(ctx);
+
+      // 1. Warm 28Hz purr rumble filtered for cozy resonance
+      var purrFilter = typeof ctx.createBiquadFilter === 'function' ? ctx.createBiquadFilter() : null;
+      if (purrFilter) {
+        purrFilter.type = 'lowpass';
+        purrFilter.frequency.value = 150;
+        purrFilter.connect(dest);
+      }
+      var purrTarget = purrFilter || dest;
+
+      var rumbleOsc = ctx.createOscillator();
+      var rumbleGain = ctx.createGain();
+      rumbleOsc.type = 'triangle';
+      setParamAt(rumbleOsc.frequency, 28, now);
+      setParamAt(rumbleGain.gain, 0.0001, now);
+      rampParamLinear(rumbleGain.gain, 0.095, now + 0.06);
+      rampParamLinear(rumbleGain.gain, 0.075, now + 0.24);
+      rampParamExp(rumbleGain.gain, 0.0001, now + 0.44);
+      rumbleOsc.connect(rumbleGain);
+      rumbleGain.connect(purrTarget);
+      rumbleOsc.start(now);
+      rumbleOsc.stop(now + 0.46);
+
+      // 2. Happy cat trill chirp (540Hz -> 720Hz)
+      var chirpStart = now + 0.05;
+      var chirpOsc = ctx.createOscillator();
+      var chirpGain = ctx.createGain();
+      chirpOsc.type = 'triangle';
+      setParamAt(chirpOsc.frequency, 540, chirpStart);
+      rampParamExp(chirpOsc.frequency, 720, chirpStart + 0.11);
+      rampParamExp(chirpOsc.frequency, 660, chirpStart + 0.18);
+
+      setParamAt(chirpGain.gain, 0.0001, chirpStart);
+      rampParamLinear(chirpGain.gain, 0.065, chirpStart + 0.018);
+      rampParamExp(chirpGain.gain, 0.0001, chirpStart + 0.19);
+
+      // Subtle trill flutter LFO on chirp pitch
+      try {
+        var trillLfo = ctx.createOscillator();
+        var trillDepth = ctx.createGain();
+        trillLfo.type = 'sine';
+        trillLfo.frequency.value = 22;
+        trillDepth.gain.value = 16;
+        trillLfo.connect(trillDepth);
+        trillDepth.connect(chirpOsc.frequency);
+        trillLfo.start(chirpStart);
+        trillLfo.stop(chirpStart + 0.2);
+      } catch (_trillErr) {}
+
+      chirpOsc.connect(chirpGain);
+      chirpGain.connect(dest);
+      chirpOsc.start(chirpStart);
+      chirpOsc.stop(chirpStart + 0.2);
+    } catch (_err) {
+      // Ignore synthesis errors
+    }
+  }
+
+  /**
+   * Synthesizes a warm purring rumble (28Hz) + happy cat trill (540Hz -> 720Hz).
+   */
+  function playPurrBurst() {
+    runSfx(renderPurrBurst);
+  }
+
+  /**
+   * Explicitly enables or disables SFX and the procedural mixer, persists to localStorage,
+   * and dispatches a `bibi:sfx-change` CustomEvent.
+   * @param {boolean} enabled
+   * @returns {boolean}
+   */
+  function setSfxEnabled(enabled) {
+    sfxEnabled = Boolean(enabled);
+    saveSfxSetting(sfxEnabled);
+
+    if (sfxEnabled) {
+      unlockAudio();
+      if (audioCtx && audioCtx.state !== 'suspended') {
+        if (!mixerRunning) {
+          startMixer();
+        } else {
+          updateMixerGains(false);
+        }
+      }
+    } else {
+      stopMixer();
+    }
+
+    dispatchSfxChangeEvent(sfxEnabled);
+    return sfxEnabled;
   }
 
   /**
@@ -573,20 +1360,8 @@
    * @returns {boolean}
    */
   function toggleSfx() {
-    sfxEnabled = !sfxEnabled;
-    saveSfxSetting(sfxEnabled);
-
-    if (sfxEnabled) {
-      unlockAudio();
-      if (audioCtx && audioCtx.state !== 'suspended' && !ambientRunning) {
-        startAmbient();
-      }
-    } else {
-      hasUserGesture = true;
-      stopAmbient();
-    }
-
-    return sfxEnabled;
+    hasUserGesture = true;
+    return setSfxEnabled(!sfxEnabled);
   }
 
   /**
@@ -599,13 +1374,92 @@
 
   /**
    * Adjusts procedural ambient rain filter/gain when weather rain state changes.
+   * Preserves the user's configured rain slider value while subtly boosting rain sheen.
    * @param {boolean} isRaining
    */
   function setAmbientRain(isRaining) {
     ambientRainActive = Boolean(isRaining);
-    if (sfxEnabled && ambientRunning && ambientNodes && audioCtx) {
-      applyAmbientRainMix(audioCtx, ambientNodes, ambientRainActive);
+    if (sfxEnabled && mixerRunning && mixerNodes && audioCtx) {
+      applyRainMix(audioCtx, mixerNodes, ambientRainActive, false);
     }
+  }
+
+  /**
+   * Returns a shallow copy of current Lo-Fi mixer channel volumes (0..100).
+   * @returns {{ rain: number, campfire: number, synth: number, purr: number }}
+   */
+  function getMixerVolumes() {
+    return cloneVolumes(mixerVolumes);
+  }
+
+  /**
+   * Sets a mixer channel ('rain' | 'campfire' | 'synth' | 'purr') volume (0..100),
+   * persists to localStorage, auto-enables SFX when volume > 0, and smoothly updates audio.
+   * @param {'rain'|'campfire'|'synth'|'purr'} channel
+   * @param {number} volume
+   * @returns {{ rain: number, campfire: number, synth: number, purr: number }}
+   */
+  function setMixerChannel(channel, volume) {
+    if (MIXER_CHANNELS.indexOf(channel) === -1) {
+      return getMixerVolumes();
+    }
+
+    var clamped = clampVolume(volume, mixerVolumes[channel]);
+    mixerVolumes[channel] = clamped;
+    saveMixerVolumes(mixerVolumes);
+
+    if (clamped > 0 && !sfxEnabled) {
+      setSfxEnabled(true);
+    } else if (sfxEnabled) {
+      unlockAudio();
+      if (audioCtx && audioCtx.state !== 'suspended') {
+        if (!mixerRunning) {
+          startMixer();
+        } else {
+          updateMixerGains(false);
+        }
+      }
+    }
+
+    return getMixerVolumes();
+  }
+
+  /**
+   * Applies a named Lo-Fi soundscape preset ('study' | 'rainy' | 'nap' | 'reset'),
+   * persists volumes, enables SFX for active listening presets, and updates audio nodes.
+   * @param {'study'|'rainy'|'nap'|'reset'} preset
+   * @returns {{ rain: number, campfire: number, synth: number, purr: number }}
+   */
+  function applyMixerPreset(preset) {
+    var key = typeof preset === 'string' ? preset.toLowerCase().trim() : '';
+    var target = MIXER_PRESETS[key];
+    if (!target) {
+      return getMixerVolumes();
+    }
+
+    mixerVolumes = cloneVolumes(target);
+    saveMixerVolumes(mixerVolumes);
+
+    var hasNonZero =
+      mixerVolumes.rain > 0 ||
+      mixerVolumes.campfire > 0 ||
+      mixerVolumes.synth > 0 ||
+      mixerVolumes.purr > 0;
+
+    if (key !== 'reset' && hasNonZero && !sfxEnabled) {
+      setSfxEnabled(true);
+    } else if (sfxEnabled) {
+      unlockAudio();
+      if (audioCtx && audioCtx.state !== 'suspended') {
+        if (!mixerRunning) {
+          startMixer();
+        } else {
+          updateMixerGains(false);
+        }
+      }
+    }
+
+    return getMixerVolumes();
   }
 
   function safeInvoke(fn, arg1, arg2) {
@@ -887,9 +1741,17 @@
     unlockAudio: unlockAudio,
     playBlip: playBlip,
     playMascotChirp: playMascotChirp,
+    playMenuSelect: playMenuSelect,
+    playQuestComplete: playQuestComplete,
+    playTimerAlarm: playTimerAlarm,
+    playPurrBurst: playPurrBurst,
     toggleSfx: toggleSfx,
+    setSfxEnabled: setSfxEnabled,
     isSfxEnabled: isSfxEnabled,
     setAmbientRain: setAmbientRain,
+    setMixerChannel: setMixerChannel,
+    getMixerVolumes: getMixerVolumes,
+    applyMixerPreset: applyMixerPreset,
     startListening: startListening,
     stopListening: stopListening,
     speak: speak,

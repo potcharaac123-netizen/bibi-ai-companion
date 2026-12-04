@@ -7,15 +7,18 @@
 
   const STORAGE_KEY_PROXY_URL = 'bibi_proxy_url';
   const STORAGE_KEY_ACCESS_PIN = 'bibi_access_pin';
+  const STORAGE_KEY_API_USAGE = 'bibi_api_rpd_usage';
   const MAX_HISTORY = 6;
   const DEMO_DELAY_MS = 550;
   const REQUEST_TIMEOUT_MS = 25000;
+  const UNCONFIGURED_SYNC_ERROR = 'กรุณาตั้งค่า Proxy URL ในปุ่ม SETUP ก่อนซิงก์ข้ามเครื่องนะ เมี๊ยว~';
 
   let history = [];
   let lastFallbackIndex = -1;
   const memoryStorageFallback = {
     [STORAGE_KEY_PROXY_URL]: '',
-    [STORAGE_KEY_ACCESS_PIN]: ''
+    [STORAGE_KEY_ACCESS_PIN]: '',
+    [STORAGE_KEY_API_USAGE]: ''
   };
 
   function safeStorageGet(key) {
@@ -38,6 +41,168 @@
     } catch (_) {
       // Keep in-memory fallback when localStorage is unavailable
     }
+  }
+
+  /**
+   * Format a Date as YYYY-MM-DD in 'America/Los_Angeles' (Pacific Time),
+   * with a safe UTC-8 fallback if Intl timeZone formatting throws.
+   * @param {Date} [date=new Date()]
+   * @returns {string}
+   */
+  function getPacificDateString(date = new Date()) {
+    const d = date instanceof Date ? date : new Date(date);
+    const safeDate = Number.isNaN(d.getTime()) ? new Date() : d;
+
+    try {
+      const formatted = new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'America/Los_Angeles',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit'
+      }).format(safeDate);
+      if (/^\d{4}-\d{2}-\d{2}$/.test(formatted)) {
+        return formatted;
+      }
+
+      const parts = new Intl.DateTimeFormat('en-US', {
+        timeZone: 'America/Los_Angeles',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit'
+      }).formatToParts(safeDate);
+      const partMap = {};
+      parts.forEach((p) => {
+        partMap[p.type] = p.value;
+      });
+      if (partMap.year && partMap.month && partMap.day) {
+        return `${partMap.year}-${partMap.month}-${partMap.day}`;
+      }
+    } catch (_) {
+      // Fallback to UTC-8 below
+    }
+
+    const utcMinus8 = new Date(safeDate.getTime() - 8 * 3600000);
+    const yyyy = utcMinus8.getUTCFullYear();
+    const mm = String(utcMinus8.getUTCMonth() + 1).padStart(2, '0');
+    const dd = String(utcMinus8.getUTCDate()).padStart(2, '0');
+    return `${yyyy}-${mm}-${dd}`;
+  }
+
+  /**
+   * Compute milliseconds remaining until the next midnight in 'America/Los_Angeles' (Pacific Time).
+   * @param {Date} [date=new Date()]
+   * @returns {number}
+   */
+  function getMsUntilPacificMidnight(date = new Date()) {
+    const d = date instanceof Date ? date : new Date(date);
+    const safeDate = Number.isNaN(d.getTime()) ? new Date() : d;
+
+    try {
+      const ptDateStr = getPacificDateString(safeDate);
+      const parts = ptDateStr.split('-').map((n) => parseInt(n, 10));
+      const y = parts[0];
+      const m = parts[1];
+      const day = parts[2];
+
+      if (Number.isFinite(y) && Number.isFinite(m) && Number.isFinite(day)) {
+        const tomorrowNoonUtc = new Date(Date.UTC(y, m - 1, day + 1, 12, 0, 0, 0));
+        const tomorrowStr = getPacificDateString(tomorrowNoonUtc);
+        const hourFmt = new Intl.DateTimeFormat('en-US', {
+          timeZone: 'America/Los_Angeles',
+          hour: '2-digit',
+          hourCycle: 'h23'
+        });
+
+        const pdtMidnightUtc = Date.UTC(y, m - 1, day + 1, 7, 0, 0, 0);
+        const pdtCandidate = new Date(pdtMidnightUtc);
+        if (
+          getPacificDateString(pdtCandidate) === tomorrowStr &&
+          Number(hourFmt.format(pdtCandidate)) % 24 === 0
+        ) {
+          return Math.max(0, pdtMidnightUtc - safeDate.getTime());
+        }
+
+        const pstMidnightUtc = Date.UTC(y, m - 1, day + 1, 8, 0, 0, 0);
+        const pstCandidate = new Date(pstMidnightUtc);
+        if (
+          getPacificDateString(pstCandidate) === tomorrowStr &&
+          Number(hourFmt.format(pstCandidate)) % 24 === 0
+        ) {
+          return Math.max(0, pstMidnightUtc - safeDate.getTime());
+        }
+      }
+    } catch (_) {
+      // Fallback to UTC-8 below
+    }
+
+    const utcMinus8Ms = safeDate.getTime() - 8 * 3600000;
+    const nextMidnightUtc = (Math.floor(utcMinus8Ms / 86400000) + 1) * 86400000 + 8 * 3600000;
+    return Math.max(0, nextMidnightUtc - safeDate.getTime());
+  }
+
+  function dispatchApiUsageEvent(usage) {
+    try {
+      const CustomEvt =
+        (global && typeof global.CustomEvent === 'function' && global.CustomEvent) ||
+        (typeof CustomEvent === 'function' ? CustomEvent : null);
+      if (global && typeof global.dispatchEvent === 'function' && CustomEvt) {
+        global.dispatchEvent(
+          new CustomEvt('bibi:api-usage', {
+            detail: { ptDate: usage.ptDate, count: usage.count }
+          })
+        );
+      }
+    } catch (_) {
+      // Ignore event dispatch errors in restricted environments
+    }
+  }
+
+  /**
+   * Read today's Gemini API RPD usage count (auto-resets whenever Pacific Time date changes).
+   * @returns {{ ptDate: string, count: number }}
+   */
+  function getApiUsage() {
+    const todayPt = getPacificDateString(new Date());
+    const raw = safeStorageGet(STORAGE_KEY_API_USAGE);
+
+    if (raw) {
+      try {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object' && parsed.ptDate === todayPt) {
+          const parsedCount = Number(parsed.count);
+          const safeCount = Number.isFinite(parsedCount) && parsedCount >= 0
+            ? Math.floor(parsedCount)
+            : 0;
+          return { ptDate: todayPt, count: safeCount };
+        }
+      } catch (_) {
+        // Fall through to reset on malformed JSON
+      }
+    }
+
+    const fresh = { ptDate: todayPt, count: 0 };
+    safeStorageSet(STORAGE_KEY_API_USAGE, JSON.stringify(fresh));
+    return { ptDate: fresh.ptDate, count: fresh.count };
+  }
+
+  /**
+   * Set or reset today's Gemini API RPD usage count and notify listeners via 'bibi:api-usage'.
+   * @param {number} [newCount=0]
+   * @returns {{ ptDate: string, count: number }}
+   */
+  function resetApiUsage(newCount = 0) {
+    const todayPt = getPacificDateString(new Date());
+    const num = Number(newCount);
+    const safeCount = Number.isFinite(num) && num >= 0 ? Math.floor(num) : 0;
+    const next = { ptDate: todayPt, count: safeCount };
+    safeStorageSet(STORAGE_KEY_API_USAGE, JSON.stringify(next));
+    dispatchApiUsageEvent(next);
+    return { ptDate: next.ptDate, count: next.count };
+  }
+
+  function incrementApiUsage() {
+    const current = getApiUsage();
+    return resetApiUsage(current.count + 1);
   }
 
   /**
@@ -172,7 +337,7 @@
       return 'ปิ๊บๆ บีบีเอง! หุ่นยนต์แมวอวกาศตัวจิ๋วประจำหน้าต่างยานลอยฟ้า พร้อมคอยเป็นเพื่อนคุยและให้กำลังใจเธอทุกวันเลย เมี๊ยว~';
     }
 
-    // 7. Cozy fallback replies (with gentle Setup hint)
+    // 8. Cozy fallback replies (with gentle Setup hint)
     const cozyFallbacks = [
       'ปิ๊บๆ รับสัญญาณแล้วนะ เมี๊ยว~ ตอนนี้บีบีอยู่ในโหมดทดลองแสนอบอุ่น ถ้าอยากคุยแบบเต็มพลัง สามารถเชื่อมต่อ Google Apps Script ในหน้า Setup ได้ตลอดเลยนะ',
       'เมี๊ยว~ บีบีฟังเธออยู่ข้างหน้าต่างอวกาศเสมอเลยนะ สู้ๆ กับวันนี้นะ หากพร้อมเชื่อมต่อสมองกล Gemini เมื่อไหร่ กดปุ่ม Setup ด้านบนได้เลย',
@@ -188,32 +353,7 @@
     return cozyFallbacks[idx];
   }
 
-  /**
-   * Send a user message to the configured Google Apps Script proxy,
-   * or respond warmly in Cozy Demo Mode if unconfigured.
-   * @param {string} prompt
-   * @returns {Promise<{ reply: string, mode: 'proxy' | 'demo' }>}
-   */
-  async function sendMessage(prompt) {
-    const cleanPrompt = typeof prompt === 'string'
-      ? prompt.trim()
-      : String(prompt ?? '').trim();
-
-    if (!cleanPrompt) {
-      throw new Error('กรุณาพิมพ์หรือพูดข้อความก่อนนะ เมี๊ยว~');
-    }
-
-    // Cozy Demo Mode when Proxy URL is not yet configured
-    if (!hasValidConfig()) {
-      await delay(DEMO_DELAY_MS);
-      const reply = generateDemoReply(cleanPrompt);
-      pushHistory(cleanPrompt, reply);
-      return { reply, mode: 'demo' };
-    }
-
-    const { proxyUrl, pin } = getConfig();
-    const priorHistory = history.slice(-MAX_HISTORY);
-
+  async function postProxyJson(proxyUrl, payloadObj) {
     let timeoutId = null;
     let controller = null;
     if (typeof AbortController !== 'undefined') {
@@ -227,11 +367,7 @@
         headers: {
           'Content-Type': 'text/plain;charset=utf-8'
         },
-        body: JSON.stringify({
-          pin,
-          prompt: cleanPrompt,
-          history: priorHistory
-        }),
+        body: JSON.stringify(payloadObj),
         redirect: 'follow'
       };
 
@@ -263,13 +399,7 @@
         throw new Error(`เกิดข้อผิดพลาดในการเชื่อมต่อ Proxy (HTTP ${response.status})`);
       }
 
-      const reply = data && typeof data.reply === 'string' ? data.reply.trim() : '';
-      if (!reply) {
-        throw new Error('ไม่ได้รับข้อความตอบกลับจาก BiBi Proxy');
-      }
-
-      pushHistory(cleanPrompt, reply);
-      return { reply, mode: 'proxy' };
+      return data;
     } catch (err) {
       if (err && err.name === 'AbortError') {
         throw new Error('ดาวเทียมแมวตอบกลับช้าเกินกำหนด กรุณาลองใหม่อีกครั้งนะ เมี๊ยว~');
@@ -285,12 +415,100 @@
     }
   }
 
-  global.AIClient = {
+  /**
+   * Send a user message to the configured Google Apps Script proxy,
+   * or respond warmly in Cozy Demo Mode if unconfigured.
+   * @param {string} prompt
+   * @returns {Promise<{ reply: string, mode: 'proxy' | 'demo' }>}
+   */
+  async function sendMessage(prompt) {
+    const cleanPrompt = typeof prompt === 'string'
+      ? prompt.trim()
+      : String(prompt ?? '').trim();
+
+    if (!cleanPrompt) {
+      throw new Error('กรุณาพิมพ์หรือพูดข้อความก่อนนะ เมี๊ยว~');
+    }
+
+    // Cozy Demo Mode when Proxy URL is not yet configured
+    if (!hasValidConfig()) {
+      await delay(DEMO_DELAY_MS);
+      const reply = generateDemoReply(cleanPrompt);
+      pushHistory(cleanPrompt, reply);
+      return { reply, mode: 'demo' };
+    }
+
+    const { proxyUrl, pin } = getConfig();
+    const priorHistory = history.slice(-MAX_HISTORY);
+
+    const data = await postProxyJson(proxyUrl, {
+      pin,
+      prompt: cleanPrompt,
+      history: priorHistory
+    });
+
+    const reply = data && typeof data.reply === 'string' ? data.reply.trim() : '';
+    if (!reply) {
+      throw new Error('ไม่ได้รับข้อความตอบกลับจาก BiBi Proxy');
+    }
+
+    pushHistory(cleanPrompt, reply);
+    incrementApiUsage();
+    return { reply, mode: 'proxy' };
+  }
+
+  /**
+   * Fetch remote synced quota object from Google Apps Script backend.
+   * @returns {Promise<Object|null>}
+   */
+  async function fetchRemoteQuota() {
+    if (!hasValidConfig()) {
+      throw new Error(UNCONFIGURED_SYNC_ERROR);
+    }
+    const { proxyUrl, pin } = getConfig();
+    const data = await postProxyJson(proxyUrl, {
+      pin,
+      action: 'getQuota'
+    });
+    return (data && data.quota) || null;
+  }
+
+  /**
+   * Push local quota object to Google Apps Script backend for cross-device sync.
+   * @param {Object} quotaObj
+   * @returns {Promise<Object|null>}
+   */
+  async function pushRemoteQuota(quotaObj) {
+    if (!hasValidConfig()) {
+      throw new Error(UNCONFIGURED_SYNC_ERROR);
+    }
+    const { proxyUrl, pin } = getConfig();
+    const data = await postProxyJson(proxyUrl, {
+      pin,
+      action: 'updateQuota',
+      quota: quotaObj
+    });
+    return data ? data.quota : null;
+  }
+
+  const AIClient = {
     getConfig,
     saveConfig,
     hasValidConfig,
     clearHistory,
     getHistory,
-    sendMessage
+    sendMessage,
+    getPacificDateString,
+    getMsUntilPacificMidnight,
+    getApiUsage,
+    resetApiUsage,
+    fetchRemoteQuota,
+    pushRemoteQuota
   };
+
+  global.AIClient = AIClient;
+
+  if (typeof module !== 'undefined' && module.exports) {
+    module.exports = AIClient;
+  }
 })(typeof window !== 'undefined' ? window : globalThis);

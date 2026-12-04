@@ -443,9 +443,21 @@
     }
   }
 
+  function ensureChatModuleActive() {
+    if (
+      global.MenuModules &&
+      typeof global.MenuModules.getActiveModule === 'function' &&
+      global.MenuModules.getActiveModule() !== 'chat' &&
+      typeof global.MenuModules.switchModule === 'function'
+    ) {
+      global.MenuModules.switchModule('chat', { silent: true });
+    }
+  }
+
   function handleTalkButtonClick() {
     unlockHardwareAndAudio();
     resetIdleTimer();
+    ensureChatModuleActive();
 
     // Interrupt cleanly if currently speaking or listening (or thinking)
     if (currentState === 'speaking') {
@@ -556,6 +568,7 @@
     }
     unlockHardwareAndAudio();
     resetIdleTimer();
+    ensureChatModuleActive();
 
     if (!chatTextInput) {
       return;
@@ -1024,8 +1037,17 @@
     queryElements();
     registerServiceWorker();
     initSubsystems();
+    if (global.MenuModules && typeof global.MenuModules.init === 'function') {
+      global.MenuModules.init();
+    }
 
     updateSfxButtonUI(getSfxEnabled());
+    global.addEventListener('bibi:sfx-change', (e) => {
+      const enabled = e && e.detail && typeof e.detail.enabled === 'boolean'
+        ? e.detail.enabled
+        : getSfxEnabled();
+      updateSfxButtonUI(Boolean(enabled));
+    });
     setMascotState('idle');
     setTalkButtonState('idle');
 

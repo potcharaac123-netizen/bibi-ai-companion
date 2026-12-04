@@ -60,13 +60,18 @@
  *   - ฝั่ง Frontend อาจส่งข้อมูลด้วย Content-Type: text/plain;charset=utf-8
  *     เพื่อหลีกเลี่ยง CORS Preflight ของ Google Apps Script โดยภายใน e.postData.contents
  *     ยังคงเป็น JSON String ปกติ
+ *   - รองรับ Quota Sync Actions (`action: "getQuota"` และ `action: "updateQuota"`)
+ *     สำหรับอ่าน/บันทึกสถานะโควตา AI ไว้ใน Script Properties (`AI_QUOTA_STATE`)
+ *     โดยใช้เพียง `ACCESS_PIN` และสามารถซิงก์จากเครื่องผ่านสคริปต์ `backend/sync-agy-quota.sh`
  * ============================================================================
  */
 
 const PROP_GEMINI_API_KEY = 'GEMINI_API_KEY';
 const PROP_ACCESS_PIN = 'ACCESS_PIN';
+const PROP_AI_QUOTA_STATE = 'AI_QUOTA_STATE';
 const SERVICE_NAME = 'BiBi AI Companion Proxy';
 const MAX_HISTORY_TURNS = 6;
+const MAX_QUOTA_STATE_LENGTH = 8192;
 
 const BIBI_SYSTEM_INSTRUCTION =
   'คุณคือ BiBi (บีบี) หุ่นยนต์แมวอวกาศตัวจิ๋วสไตล์ Cozy Lo-Fi / 16-Bit RPG เป็นผู้ช่วยส่วนตัวที่อบอุ่น น่ารัก เป็นกันเอง ชอบดูแลเจ้าของเหมือนเพื่อนร่วมยานอวกาศ ตอบสั้น กระชับ ประมาณ 1-3 ประโยค หลีกเลี่ยงการใช้ Markdown ซับซ้อน ตัวหนา ดอกจัน หรือรายการยาวๆ เพื่อให้ระบบอ่านออกเสียง TTS อ่านได้ลื่นไหลเป็นธรรมชาติ สามารถลงท้ายคำพูดอย่างนุ่มนวลหรือใช้คำว่า เมี๊ยว/ปิ๊บ ได้เล็กน้อยพอน่ารัก';
@@ -96,18 +101,19 @@ function doGet(e) {
 }
 
 /**
- * Main AI Proxy Endpoint สำหรับรับข้อความจาก BiBi Frontend (HTTP POST)
- * ตรวจสอบความถูกต้องของ JSON Payload, PIN และส่งคำขอไปยัง Gemini API
+ * Main AI Proxy Endpoint สำหรับรับคำขอจาก BiBi Frontend และ Quota Sync CLI (HTTP POST)
+ * ตรวจสอบความถูกต้องของ JSON Payload, PIN และแยกทำงานตาม action ('chat' | 'getQuota' | 'updateQuota')
  *
- * รูปแบบ JSON Payload ที่คาดหวัง:
- * {
- *   "pin": "1234",
- *   "prompt": "สวัสดีบีบี",
- *   "history": [{ "role": "user", "text": "..." }, { "role": "model", "text": "..." }]
- * }
+ * รูปแบบ JSON Payload ที่รองรับ:
+ * 1) Chat (ค่าเริ่มต้น):
+ *    { "pin": "1234", "action": "chat", "prompt": "สวัสดีบีบี", "history": [...] }
+ * 2) อ่านโควตา:
+ *    { "pin": "1234", "action": "getQuota" }
+ * 3) อัปเดตโควตา:
+ *    { "pin": "1234", "action": "updateQuota", "quota": { ... } }
  *
  * @param {GoogleAppsScript.Events.DoPost} e - อีเวนต์จากคำขอ POST
- * @returns {GoogleAppsScript.Content.TextOutput} JSON ผลลัพธ์ { "reply": "..." } หรือ { "error": "..." }
+ * @returns {GoogleAppsScript.Content.TextOutput} JSON ผลลัพธ์หรือ { "error": "..." }
  */
 function doPost(e) {
   try {
@@ -127,31 +133,54 @@ function doPost(e) {
       return jsonResponse_({ error: 'Invalid payload format: expected JSON object' });
     }
 
-    // 2. อ่านค่าความลับจาก Script Properties และตรวจสอบว่าตั้งค่าครบถ้วนหรือไม่
+    // 2. อ่านค่าความลับจาก Script Properties และตรวจสอบว่าตั้งค่า ACCESS_PIN แล้วหรือไม่
     const config = getScriptConfig_();
-    if (!config.isConfigured) {
+    const action = typeof payload.action === 'string' ? payload.action.trim() : 'chat';
+
+    if (!Boolean(config.accessPin.trim())) {
+      if ((action === '' || action === 'chat') && !config.apiKey) {
+        return jsonResponse_({
+          error: 'Server is not configured. Please set GEMINI_API_KEY and ACCESS_PIN in Script Properties.'
+        });
+      }
       return jsonResponse_({
-        error: 'Server is not configured. Please set GEMINI_API_KEY and ACCESS_PIN in Script Properties.'
+        error: 'Server is not configured. Please set ACCESS_PIN in Script Properties.'
       });
     }
 
-    // 3. ตรวจสอบรหัส PIN
+    // 3. ตรวจสอบรหัส PIN ก่อนดำเนินการใดๆ
     const providedPin =
       payload.pin !== undefined && payload.pin !== null ? String(payload.pin) : '';
     if (providedPin !== String(config.accessPin)) {
       return jsonResponse_({ error: 'Unauthorized' });
     }
 
-    // 4. ตรวจสอบข้อความ prompt ว่าต้องเป็นสตริงที่ไม่ว่างเปล่า
+    // 4. แยกการทำงานตาม action
+    if (action === 'getQuota') {
+      return handleGetQuota_();
+    }
+
+    if (action === 'updateQuota') {
+      return handleUpdateQuota_(payload.quota);
+    }
+
+    // ค่าเริ่มต้น ('chat' หรือ action ว่าง)
+    if (!config.isConfigured) {
+      return jsonResponse_({
+        error: 'Server is not configured. Please set GEMINI_API_KEY and ACCESS_PIN in Script Properties.'
+      });
+    }
+
+    // 5. ตรวจสอบข้อความ prompt ว่าต้องเป็นสตริงที่ไม่ว่างเปล่า
     if (typeof payload.prompt !== 'string' || !payload.prompt.trim()) {
       return jsonResponse_({ error: 'Prompt must be a non-empty string' });
     }
     const promptText = payload.prompt.trim();
 
-    // 5. สร้างโครงสร้าง contents สำหรับ Gemini API (ประวัติสูงสุด 6 รายการล่าสุด + prompt ปัจจุบัน)
+    // 6. สร้างโครงสร้าง contents สำหรับ Gemini API (ประวัติสูงสุด 6 รายการล่าสุด + prompt ปัจจุบัน)
     const contents = buildGeminiContents_(payload.history, promptText);
 
-    // 6. เรียก Gemini API และส่งผลลัพธ์กลับให้ Frontend
+    // 7. เรียก Gemini API และส่งผลลัพธ์กลับให้ Frontend
     return callGeminiApi_(config.apiKey, contents);
   } catch (err) {
     return jsonResponse_({
@@ -179,6 +208,163 @@ function getScriptConfig_() {
     accessPin: accessPin,
     isConfigured: Boolean(apiKey && accessPin.trim())
   };
+}
+
+/**
+ * อ่านข้อมูลสถานะโควตา AI จาก Script Properties (`AI_QUOTA_STATE`)
+ *
+ * @returns {GoogleAppsScript.Content.TextOutput} JSON { "ok": true, "quota": Object|null }
+ */
+function handleGetQuota_() {
+  const rawQuota = PropertiesService.getScriptProperties().getProperty(PROP_AI_QUOTA_STATE);
+  let parsedQuota = null;
+
+  if (typeof rawQuota === 'string' && rawQuota.trim()) {
+    try {
+      const candidate = JSON.parse(rawQuota);
+      if (candidate && typeof candidate === 'object' && !Array.isArray(candidate)) {
+        parsedQuota = candidate;
+      }
+    } catch (parseErr) {
+      parsedQuota = null;
+    }
+  }
+
+  return jsonResponse_({
+    ok: true,
+    quota: parsedQuota
+  });
+}
+
+/**
+ * ตรวจสอบ ทำความสะอาด และบันทึกสถานะโควตา AI ลงใน Script Properties (`AI_QUOTA_STATE`)
+ *
+ * @param {*} rawQuota - ออบเจกต์โควตาที่ส่งมาจาก Client หรือ CLI
+ * @returns {GoogleAppsScript.Content.TextOutput} JSON { "ok": true, "quota": Object } หรือ { "error": "..." }
+ */
+function handleUpdateQuota_(rawQuota) {
+  if (!rawQuota || typeof rawQuota !== 'object' || Array.isArray(rawQuota)) {
+    return jsonResponse_({ error: 'Invalid quota payload' });
+  }
+
+  const quotaToSave = sanitizeQuotaObject_(rawQuota, 0);
+  if (!quotaToSave) {
+    return jsonResponse_({ error: 'Invalid quota payload' });
+  }
+
+  const rawUpdatedAt = Number(rawQuota.updatedAt);
+  quotaToSave.updatedAt =
+    Number.isFinite(rawUpdatedAt) && rawUpdatedAt > 0 ? rawUpdatedAt : Date.now();
+
+  const serialized = JSON.stringify(quotaToSave);
+  if (
+    serialized.length > MAX_QUOTA_STATE_LENGTH ||
+    getUtf8ByteLength_(serialized) > MAX_QUOTA_STATE_LENGTH
+  ) {
+    return jsonResponse_({ error: 'Quota payload exceeds maximum size' });
+  }
+
+  PropertiesService.getScriptProperties().setProperty(PROP_AI_QUOTA_STATE, serialized);
+
+  return jsonResponse_({
+    ok: true,
+    quota: quotaToSave
+  });
+}
+
+/**
+ * โคลนและทำความสะอาดออบเจกต์โควตาอย่างปลอดภัย (ป้องกัน Prototype Pollution และค่าที่ไม่รองรับใน JSON)
+ *
+ * @param {*} obj - ออบเจกต์ต้นทาง
+ * @param {number} depth - ความลึกปัจจุบันของการโคลน
+ * @returns {Object|null} ออบเจกต์ใหม่ที่ปลอดภัย หรือ null หากไม่ใช่ออบเจกต์ปกติ
+ */
+function sanitizeQuotaObject_(obj, depth) {
+  if (!obj || typeof obj !== 'object' || Array.isArray(obj)) {
+    return null;
+  }
+  if (depth >= 6) {
+    return {};
+  }
+
+  const result = {};
+  const keys = Object.keys(obj);
+  for (let i = 0; i < keys.length; i++) {
+    const key = keys[i];
+    if (key === '__proto__' || key === 'constructor' || key === 'prototype') {
+      continue;
+    }
+    const sanitizedVal = sanitizeQuotaValue_(obj[key], depth);
+    if (sanitizedVal !== undefined) {
+      result[key] = sanitizedVal;
+    }
+  }
+  return result;
+}
+
+/**
+ * ทำความสะอาดค่ารายฟิลด์สำหรับบันทึกเป็น JSON ใน Script Properties
+ *
+ * @param {*} val - ค่าต้นทาง
+ * @param {number} depth - ความลึกปัจจุบัน
+ * @returns {*} ค่าที่ปลอดภัยสำหรับ JSON หรือ undefined หากต้องข้าม
+ */
+function sanitizeQuotaValue_(val, depth) {
+  if (val === null) {
+    return null;
+  }
+  if (typeof val === 'boolean' || typeof val === 'string') {
+    return val;
+  }
+  if (typeof val === 'number') {
+    return Number.isFinite(val) ? val : null;
+  }
+  if (depth >= 6) {
+    return undefined;
+  }
+  if (Array.isArray(val)) {
+    const arr = [];
+    for (let i = 0; i < val.length; i++) {
+      const item = sanitizeQuotaValue_(val[i], depth + 1);
+      if (item !== undefined) {
+        arr.push(item);
+      }
+    }
+    return arr;
+  }
+  if (typeof val === 'object') {
+    return sanitizeQuotaObject_(val, depth + 1);
+  }
+  return undefined;
+}
+
+/**
+ * คำนวณความยาวไบต์แบบ UTF-8 ของสตริงเพื่อตรวจสอบขีดจำกัด Script Properties (9KB/property)
+ *
+ * @param {string} str - สตริงที่ต้องการวัดขนาด
+ * @returns {number} จำนวนไบต์ UTF-8
+ */
+function getUtf8ByteLength_(str) {
+  let bytes = 0;
+  for (let i = 0; i < str.length; i++) {
+    const code = str.charCodeAt(i);
+    if (code < 0x80) {
+      bytes += 1;
+    } else if (code < 0x800) {
+      bytes += 2;
+    } else if (code >= 0xd800 && code <= 0xdbff && i + 1 < str.length) {
+      const next = str.charCodeAt(i + 1);
+      if (next >= 0xdc00 && next <= 0xdfff) {
+        bytes += 4;
+        i += 1;
+      } else {
+        bytes += 3;
+      }
+    } else {
+      bytes += 3;
+    }
+  }
+  return bytes;
 }
 
 /**
