@@ -1859,6 +1859,76 @@ body {
 }
 
 /* --- Module Panel 4: Lo-Fi Sound Mixer (#panel-mixer) --- */
+.mixer-bgm-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 5px 8px;
+  margin-bottom: 6px;
+  background: rgba(13, 11, 20, 0.72);
+  border: 1px solid rgba(240, 234, 214, 0.34);
+  border-radius: 4px;
+}
+
+.bgm-transport {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+#bgm-btn-toggle.active,
+#bgm-btn-toggle[aria-pressed="true"] {
+  border-color: var(--accent-amber);
+  color: var(--accent-amber);
+  background: linear-gradient(180deg, #4b263d 0%, #2a1426 100%);
+}
+
+.bgm-track-title {
+  flex: 1 1 130px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--font-thai);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--accent-amber);
+}
+
+.bgm-vol-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 1 170px;
+  min-width: 120px;
+}
+
+.bgm-vol-wrap .mixer-label {
+  width: auto;
+  min-width: 26px;
+}
+
+.mixer-track-pills {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+  margin-bottom: 6px;
+}
+
+.mixer-track-pills .pixel-btn.active,
+.mixer-track-pills .pixel-btn[aria-pressed="true"] {
+  border-color: var(--accent-mint);
+  color: var(--accent-mint);
+  background: linear-gradient(180deg, #204b5e 0%, #13283d 100%);
+  box-shadow:
+    0 2px 0 var(--slate-shadow),
+    0 0 8px rgba(115, 218, 202, 0.28);
+}
+
 .mixer-presets-row {
   display: flex;
   align-items: center;
@@ -1888,7 +1958,8 @@ body {
   flex-shrink: 0;
 }
 
-.mixer-channel input[type="range"] {
+.mixer-channel input[type="range"],
+.bgm-vol-wrap input[type="range"] {
   -webkit-appearance: none;
   appearance: none;
   flex: 1;
@@ -1901,7 +1972,8 @@ body {
   cursor: pointer;
 }
 
-.mixer-channel input[type="range"]::-webkit-slider-thumb {
+.mixer-channel input[type="range"]::-webkit-slider-thumb,
+.bgm-vol-wrap input[type="range"]::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
   width: 14px;
@@ -1913,7 +1985,8 @@ body {
   cursor: pointer;
 }
 
-.mixer-channel input[type="range"]::-moz-range-thumb {
+.mixer-channel input[type="range"]::-moz-range-thumb,
+.bgm-vol-wrap input[type="range"]::-moz-range-thumb {
   width: 14px;
   height: 16px;
   background: var(--accent-amber);
@@ -2198,8 +2271,16 @@ body {
 }
 
 #app-container.oled-sleep .cabin-desk-ledge,
-#app-container.oled-sleep .lamp-ambient-glow {
-  opacity: 0.15;
+#app-container.oled-sleep .lamp-ambient-glow,
+#app-container.oled-sleep .kawaii-window-sill,
+#app-container.oled-sleep .kawaii-lamp-glow,
+#app-container.oled-sleep .kawaii-fairy-lights {
+  opacity: 0.22;
+}
+
+#app-container.oled-sleep .kawaii-cafe-interior {
+  opacity: 0.72;
+  transition: opacity 0.6s ease, filter 0.6s ease;
 }
 
 #app-container.oled-sleep .hud-chip-telemetry,
@@ -2568,6 +2649,26 @@ body {
     font-size: 12px;
   }
 
+  .mixer-bgm-bar {
+    gap: 6px;
+    padding: 3px 6px;
+    margin-bottom: 4px;
+  }
+
+  .bgm-track-title {
+    font-size: 11px;
+  }
+
+  .bgm-vol-wrap {
+    flex: 0 1 136px;
+    min-width: 108px;
+  }
+
+  .mixer-track-pills {
+    gap: 4px;
+    margin-bottom: 4px;
+  }
+
   .mixer-presets-row {
     gap: 5px;
     margin-bottom: 5px;
@@ -2905,23 +3006,52 @@ body {
   transform-origin: center bottom;
 }
 
-#app-container.ui-theme-blackcat #mascot-svg {
+#app-container.ui-theme-blackcat #mascot-svg,
+.ui-theme-blackcat #mascot-svg {
   display: none;
 }
 
-#app-container.ui-theme-blackcat #mascot-hd-svg {
+#app-container.ui-theme-blackcat #mascot-hd-svg,
+.ui-theme-blackcat #mascot-hd-svg {
   display: block;
 }
 
-#app-container.ui-theme-pixel16 #mascot-svg {
+#app-container.ui-theme-pixel16 #mascot-svg,
+.ui-theme-pixel16 #mascot-svg {
   display: block;
 }
 
-#app-container.ui-theme-pixel16 #mascot-hd-svg {
+#app-container.ui-theme-pixel16 #mascot-hd-svg,
+.ui-theme-pixel16 #mascot-hd-svg {
   display: none;
 }
 
 #app-container.ui-theme-pixel16 .panel-cat-sticker {
+  display: none;
+}
+
+/* Scene Background Switching (.ui-theme-blackcat -> Kawaii Cafe, .ui-theme-pixel16 -> Space Cabin) */
+.kawaii-cafe-interior {
+  display: none;
+}
+
+#app-container.ui-theme-blackcat .cabin-interior,
+.ui-theme-blackcat .cabin-interior {
+  display: none;
+}
+
+#app-container.ui-theme-blackcat .kawaii-cafe-interior,
+.ui-theme-blackcat .kawaii-cafe-interior {
+  display: flex;
+}
+
+#app-container.ui-theme-pixel16 .cabin-interior,
+.ui-theme-pixel16 .cabin-interior {
+  display: flex;
+}
+
+#app-container.ui-theme-pixel16 .kawaii-cafe-interior,
+.ui-theme-pixel16 .kawaii-cafe-interior {
   display: none;
 }
 
@@ -3541,35 +3671,316 @@ body {
     0 0 10px rgba(239, 132, 120, 0.75);
 }
 
-/* Backdrop Window Frame Alignment for Compact 35-40% Top Stage */
-#app-container.ui-theme-blackcat:not(.mode-zen) .cabin-interior {
+/* Kawaii Lo-Fi Cat Cafe Vector Backdrop & Time/Weather Tokens */
+#app-container.ui-theme-blackcat #scene-bg {
+  --kawaii-sky-top: #120d26;
+  --kawaii-sky-mid: #281b4b;
+  --kawaii-sky-bot: #4b2d6e;
+  --kawaii-moon-opacity: 1;
+  --kawaii-sun-opacity: 0;
+  --kawaii-star-opacity: 0.95;
+  --kawaii-cloud-fill: #5f4b8b;
+  --kawaii-cloud-shade: #423366;
+  --kawaii-hill-far: #24193d;
+  --kawaii-hill-near: #171029;
+  --kawaii-lamp-glow: 1;
+  --kawaii-fairy-opacity: 1;
+  --kawaii-glass-tint: rgba(25, 16, 48, 0.14);
+  background: radial-gradient(circle at 50% 35%, #23193b 0%, #0d0b18 84%);
+}
+
+#app-container.ui-theme-blackcat #scene-bg.theme-day {
+  --kawaii-sky-top: #7ec8e8;
+  --kawaii-sky-mid: #b6e3f4;
+  --kawaii-sky-bot: #fcead2;
+  --kawaii-moon-opacity: 0;
+  --kawaii-sun-opacity: 1;
+  --kawaii-star-opacity: 0;
+  --kawaii-cloud-fill: #fff9f2;
+  --kawaii-cloud-shade: #dce4f5;
+  --kawaii-hill-far: #7fa8c9;
+  --kawaii-hill-near: #557b9e;
+  --kawaii-lamp-glow: 0.45;
+  --kawaii-fairy-opacity: 0.62;
+  --kawaii-glass-tint: rgba(255, 248, 232, 0.06);
+  background: radial-gradient(circle at 50% 35%, #2e2445 0%, #171226 84%);
+}
+
+#app-container.ui-theme-blackcat #scene-bg.theme-sunset {
+  --kawaii-sky-top: #4b2559;
+  --kawaii-sky-mid: #b54d6d;
+  --kawaii-sky-bot: #ffb47b;
+  --kawaii-moon-opacity: 0.35;
+  --kawaii-sun-opacity: 0.92;
+  --kawaii-star-opacity: 0.55;
+  --kawaii-cloud-fill: #ffd4b8;
+  --kawaii-cloud-shade: #d6859b;
+  --kawaii-hill-far: #4e2b57;
+  --kawaii-hill-near: #2c1838;
+  --kawaii-lamp-glow: 0.85;
+  --kawaii-fairy-opacity: 0.92;
+  --kawaii-glass-tint: rgba(255, 162, 114, 0.12);
+  background: radial-gradient(circle at 50% 35%, #331e38 0%, #150e1f 84%);
+}
+
+#app-container.ui-theme-blackcat #scene-bg.theme-night {
+  --kawaii-sky-top: #120d26;
+  --kawaii-sky-mid: #281b4b;
+  --kawaii-sky-bot: #4b2d6e;
+  --kawaii-moon-opacity: 1;
+  --kawaii-sun-opacity: 0;
+  --kawaii-star-opacity: 0.95;
+  --kawaii-cloud-fill: #5f4b8b;
+  --kawaii-cloud-shade: #423366;
+  --kawaii-hill-far: #24193d;
+  --kawaii-hill-near: #171029;
+  --kawaii-lamp-glow: 1;
+  --kawaii-fairy-opacity: 1;
+  --kawaii-glass-tint: rgba(25, 16, 48, 0.14);
+  background: radial-gradient(circle at 50% 35%, #23193b 0%, #0d0b18 84%);
+}
+
+.kawaii-cafe-interior {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  flex-direction: column;
+  align-items: center;
   justify-content: flex-start;
-  padding: 52px 16px 0;
+  padding: 56px 16px 0;
 }
 
-#app-container.ui-theme-blackcat:not(.mode-zen) .space-window-frame {
-  width: min(1040px, 100%);
-  height: clamp(120px, 28dvh, 240px);
-  max-height: none;
-  border: 3px solid rgba(187, 154, 247, 0.34);
-  border-radius: 16px;
+.kawaii-window-frame {
+  position: relative;
+  width: min(980px, 100%);
+  height: clamp(180px, 42dvh, 380px);
+  border: 5px solid #593b47;
+  border-radius: clamp(72px, 18vw, 170px) clamp(72px, 18vw, 170px) 14px 14px;
+  background-color: var(--kawaii-sky-top, #120d26);
   box-shadow:
-    inset 0 0 0 2px rgba(20, 16, 36, 0.8),
-    0 12px 30px rgba(0, 0, 0, 0.68);
+    inset 0 0 0 3px #f6e7d4,
+    inset 0 0 24px rgba(13, 11, 20, 0.42),
+    0 0 0 2px #1a1224,
+    0 14px 36px rgba(0, 0, 0, 0.7);
+  overflow: hidden;
+  transition: height 0.35s ease;
 }
 
-#app-container.ui-theme-blackcat:not(.mode-zen) .cabin-desk-ledge {
-  width: min(1060px, 100%);
-  border-top-color: rgba(130, 214, 135, 0.36);
-  border-left-color: rgba(187, 154, 247, 0.25);
-  border-right-color: rgba(187, 154, 247, 0.25);
-  border-radius: 0 0 10px 10px;
+#app-container.ui-theme-blackcat:not(.mode-zen):has(#rpg-dialog-box.hidden) .kawaii-window-frame {
+  height: clamp(150px, 34dvh, 296px);
 }
 
-#app-container.ui-theme-blackcat:not(.mode-zen) .desk-prop {
-  width: 74px;
-  height: 55px;
+.kawaii-sky-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  transition: filter 0.6s ease;
+}
+
+.kawaii-sky-stop-top {
+  stop-color: var(--kawaii-sky-top, #120d26);
+  transition: stop-color 0.8s ease;
+}
+
+.kawaii-sky-stop-mid {
+  stop-color: var(--kawaii-sky-mid, #281b4b);
+  transition: stop-color 0.8s ease;
+}
+
+.kawaii-sky-stop-bot {
+  stop-color: var(--kawaii-sky-bot, #4b2d6e);
+  transition: stop-color 0.8s ease;
+}
+
+.kawaii-celestial-night {
+  opacity: var(--kawaii-moon-opacity, 1);
+  transition: opacity 0.8s ease;
+}
+
+.kawaii-stars {
+  opacity: var(--kawaii-star-opacity, 0.95);
+  transition: opacity 0.8s ease;
+}
+
+.kawaii-celestial-day {
+  opacity: var(--kawaii-sun-opacity, 0);
+  transition: opacity 0.8s ease;
+}
+
+.kawaii-cloud-fill {
+  fill: var(--kawaii-cloud-fill, #5f4b8b);
+  transition: fill 0.8s ease;
+}
+
+.kawaii-cloud-shade {
+  fill: var(--kawaii-cloud-shade, #423366);
+  transition: fill 0.8s ease;
+}
+
+.kawaii-hill-far {
+  fill: var(--kawaii-hill-far, #24193d);
+  transition: fill 0.8s ease;
+}
+
+.kawaii-hill-near {
+  fill: var(--kawaii-hill-near, #171029);
+  transition: fill 0.8s ease;
+}
+
+.kawaii-clouds {
+  animation: kawaiiCloudDrift 28s ease-in-out infinite alternate;
+}
+
+@keyframes kawaiiCloudDrift {
+  0% { transform: translateX(-8px); }
+  100% { transform: translateX(10px); }
+}
+
+.kawaii-sparkle-a {
+  animation: starTwinkle 3s ease-in-out infinite;
+}
+
+.kawaii-sparkle-b {
+  animation: starTwinkle 3.8s ease-in-out infinite 1.1s;
+}
+
+.kawaii-fairy-lights {
+  opacity: var(--kawaii-fairy-opacity, 1);
+  transition: opacity 0.8s ease;
+}
+
+.kawaii-fairy-a {
+  animation: kawaiiFairyTwinkle 3.4s ease-in-out infinite;
+}
+
+.kawaii-fairy-b {
+  animation: kawaiiFairyTwinkle 3.4s ease-in-out infinite 1.7s;
+}
+
+@keyframes kawaiiFairyTwinkle {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.56; }
+}
+
+.kawaii-window-sheen {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background:
+    linear-gradient(135deg, rgba(255, 250, 240, 0.08) 0%, transparent 45%),
+    var(--kawaii-glass-tint, rgba(25, 16, 48, 0.14));
+  transition: background 0.6s ease;
+  pointer-events: none;
+}
+
+.kawaii-rain-layer {
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.5s ease;
+}
+
+#scene-bg.weather-rain .kawaii-sky-svg {
+  filter: saturate(0.84) brightness(0.86);
+}
+
+#scene-bg.weather-rain .kawaii-window-sheen {
+  background: linear-gradient(180deg, rgba(130, 214, 135, 0.08) 0%, rgba(16, 24, 48, 0.26) 100%);
+}
+
+#scene-bg.weather-rain .kawaii-rain-layer {
+  opacity: 0.9;
+  visibility: visible;
+}
+
+#scene-bg.weather-rain .kawaii-rain-stream-a {
+  animation: kawaiiRainFallA 0.78s linear infinite;
+}
+
+#scene-bg.weather-rain .kawaii-rain-stream-b {
+  animation: kawaiiRainFallB 0.96s linear infinite;
+}
+
+@keyframes kawaiiRainFallA {
+  0% {
+    transform: translate(12px, -28px);
+    opacity: 0.88;
+  }
+  100% {
+    transform: translate(-18px, 44px);
+    opacity: 0.28;
+  }
+}
+
+@keyframes kawaiiRainFallB {
+  0% {
+    transform: translate(14px, -34px);
+    opacity: 0.68;
+  }
+  100% {
+    transform: translate(-18px, 46px);
+    opacity: 0.22;
+  }
+}
+
+.kawaii-window-sill {
+  position: relative;
+  z-index: 2;
+  width: min(1010px, 100%);
+  height: 22px;
+  margin-top: -3px;
+  background: linear-gradient(180deg, #8b5c4b 0%, #5e3b32 62%, #3a2322 100%);
+  border-top: 3px solid #d49d7d;
+  border-left: 3px solid #3a2322;
+  border-right: 3px solid #3a2322;
+  border-radius: 6px 6px 10px 10px;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.68);
+}
+
+.kawaii-prop {
+  position: absolute;
+  bottom: 15px;
+  width: 96px;
+  height: 72px;
+  pointer-events: none;
+}
+
+.kawaii-prop-left {
+  left: clamp(8px, 3vw, 28px);
+}
+
+.kawaii-prop-right {
+  right: clamp(8px, 3vw, 28px);
+}
+
+.kawaii-prop-svg,
+.kawaii-cushion-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.kawaii-lamp-glow {
+  position: absolute;
+  left: 24px;
+  top: 2px;
+  width: 78px;
+  height: 70px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 224, 140, 0.44) 0%, rgba(255, 180, 120, 0.14) 52%, transparent 74%);
+  opacity: var(--kawaii-lamp-glow, 0.95);
+  transition: opacity 0.8s ease;
+  pointer-events: none;
+}
+
+.kawaii-cat-cushion {
+  position: absolute;
+  left: 50%;
   bottom: 13px;
+  transform: translateX(-50%);
+  width: 154px;
+  height: 48px;
+  pointer-events: none;
+  filter: drop-shadow(0 4px 10px rgba(10, 6, 18, 0.55));
 }
 
 /* Top HUD Kawaii Pill Styling */
@@ -3669,11 +4080,11 @@ body {
   background: rgba(24, 18, 42, 0.72);
 }
 
-/* Proportional Split: 35-40% Character Stage + 60-65% Expanded Menu Dock & Deck */
+/* Balanced Stage Proportions: Enlarged Black Cat Mascot + Larger Dock + Snug Chat / Roomy Tool Panels */
 #app-container.ui-theme-blackcat:not(.mode-zen) .workspace-stage {
   width: min(1040px, 100%);
-  flex: 0 1 36%;
-  min-height: 112px;
+  flex: 1 1 auto;
+  min-height: 0;
   flex-direction: column;
   justify-content: flex-end;
   gap: 8px;
@@ -3682,12 +4093,13 @@ body {
 #app-container.ui-theme-blackcat:not(.mode-zen) .main-stage {
   width: 100%;
   flex: 1 1 auto;
-  min-height: 76px;
+  min-height: 0;
 }
 
 #app-container.ui-theme-blackcat:not(.mode-zen) #mascot-container {
-  width: 86px;
-  height: 86px;
+  width: clamp(136px, 26dvh, 176px);
+  height: clamp(136px, 26dvh, 176px);
+  max-height: 100%;
 }
 
 #app-container.ui-theme-blackcat:not(.mode-zen) #rpg-menu-dock {
@@ -3710,10 +4122,11 @@ body {
 
 #app-container.ui-theme-blackcat .menu-dock-btn {
   min-width: 0;
+  min-height: 46px;
   width: 100%;
   flex-direction: row;
-  gap: 7px;
-  padding: 10px 8px;
+  gap: 8px;
+  padding: 11px 10px;
   font-family: var(--font-ui);
   font-weight: 800;
   color: #f7f9fc;
@@ -3739,14 +4152,14 @@ body {
 }
 
 #app-container.ui-theme-blackcat .menu-dock-icon {
-  width: 18px;
-  height: 18px;
+  width: 20px;
+  height: 20px;
   image-rendering: auto;
 }
 
 #app-container.ui-theme-blackcat .menu-dock-label {
   font-family: var(--font-ui);
-  font-size: 11px;
+  font-size: 11.5px;
   font-weight: 800;
   letter-spacing: 0.04em;
   overflow: hidden;
@@ -3767,11 +4180,11 @@ body {
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
 }
 
-/* Expanded #rpg-deck & Module Panels */
+/* Snug #rpg-deck & Roomy Module Panels */
 #app-container.ui-theme-blackcat:not(.mode-zen) #rpg-deck {
-  flex: 1 1 auto;
+  flex: 0 0 auto;
   width: min(1040px, 100%);
-  min-height: 54%;
+  height: auto;
   display: flex;
   flex-direction: column;
 }
@@ -3782,12 +4195,12 @@ body {
 
 #app-container.ui-theme-blackcat #rpg-dialog-box,
 #app-container.ui-theme-blackcat .rpg-module-panel {
-  flex: 1 1 auto;
-  min-height: 0;
+  flex: 0 0 auto;
+  height: auto;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  padding: 20px 20px 16px;
+  padding: 17px 18px 13px;
   background: linear-gradient(165deg, rgba(31, 24, 52, 0.93) 0%, rgba(18, 14, 32, 0.94) 100%);
   border: 2px solid rgba(130, 214, 135, 0.54);
   border-radius: 18px;
@@ -3795,6 +4208,10 @@ body {
     0 14px 34px rgba(5, 3, 12, 0.72),
     0 0 0 1px rgba(187, 154, 247, 0.22);
   backdrop-filter: blur(8px);
+}
+
+#app-container.ui-theme-blackcat .rpg-module-panel {
+  max-height: 62dvh;
 }
 
 #app-container.ui-theme-blackcat .rpg-nameplate {
@@ -3820,12 +4237,12 @@ body {
   padding-right: 54px;
 }
 
-/* Module 1: Chat Dialog Expanded */
+/* Module 1: Compact & Snug Chat Dialog */
 #app-container.ui-theme-blackcat .rpg-dialog-content {
-  flex: 1 1 auto;
-  min-height: 68px;
-  max-height: none;
-  margin-bottom: 12px;
+  flex: 0 1 auto;
+  min-height: 36px;
+  max-height: 72px;
+  margin-bottom: 8px;
 }
 
 #app-container.ui-theme-blackcat #rpg-dialog-text {
@@ -4765,3 +5182,95 @@ body:has(#app-container.ui-theme-blackcat) .pixel-btn-test[aria-pressed="true"] 
   }
 }
 
+
+/* ==========================================================================
+   Phase 4 — Final Black Cat proportions (bigger BiBi, snug chat box)
+   Placed last on purpose so it wins over earlier responsive rules.
+   ========================================================================== */
+#app-container.ui-theme-blackcat:not(.mode-zen) #rpg-deck {
+  min-height: 0;
+}
+
+#app-container.ui-theme-blackcat:not(.mode-zen) .main-stage,
+#app-container.ui-theme-blackcat:not(.mode-zen) .workspace-stage {
+  flex: 1 1 auto;
+}
+
+#app-container.ui-theme-blackcat:not(.mode-zen) #mascot-container {
+  width: clamp(152px, 30dvh, 172px);
+  height: clamp(152px, 30dvh, 172px);
+  max-height: 100%;
+}
+
+#app-container.ui-theme-blackcat:not(.mode-zen) #rpg-dialog-box {
+  max-height: 24dvh;
+}
+
+#app-container.ui-theme-blackcat #rpg-dialog-box .rpg-dialog-content {
+  max-height: 72px;
+}
+
+/* Gentle head-bob while BGM is playing */
+@keyframes bibiBgmBob {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  25% { transform: translateY(-2px) rotate(-1.5deg); }
+  75% { transform: translateY(-2px) rotate(1.5deg); }
+}
+
+#app-container.ui-theme-blackcat:not(.oled-sleep) #mascot-container.state-idle.pose-chat.bgm-playing #mascot-hd-svg {
+  animation: bibiBgmBob 1.6s ease-in-out infinite;
+  transform-origin: 50% 90%;
+}
+
+@media (max-height: 480px) and (orientation: landscape) {
+  #app-container.ui-theme-blackcat:not(.mode-zen) #rpg-deck {
+    min-height: 0;
+  }
+
+  #app-container.ui-theme-blackcat:not(.mode-zen) .main-stage {
+    min-height: 124px;
+  }
+
+  #app-container.ui-theme-blackcat:not(.mode-zen) #mascot-container {
+    width: clamp(120px, 30dvh, 136px);
+    height: clamp(120px, 30dvh, 136px);
+  }
+
+  #app-container.ui-theme-blackcat:not(.mode-zen) #rpg-dialog-box {
+    max-height: 26dvh;
+  }
+
+  #app-container.ui-theme-blackcat #rpg-dialog-box .rpg-dialog-content {
+    min-height: 28px;
+    max-height: 46px;
+  }
+}
+
+@media (max-width: 767px) and (orientation: portrait) {
+  #app-container.ui-theme-blackcat:not(.mode-zen) #rpg-deck {
+    min-height: 0;
+  }
+
+  #app-container.ui-theme-blackcat:not(.mode-zen) .workspace-stage {
+    flex: 1 1 auto;
+    min-height: 190px;
+  }
+
+  #app-container.ui-theme-blackcat:not(.mode-zen) #mascot-container {
+    width: 152px;
+    height: 152px;
+  }
+}
+
+@media (min-width: 1100px) and (min-height: 680px) {
+  #app-container.ui-theme-blackcat:not(.mode-zen) #mascot-container {
+    width: 172px;
+    height: 172px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #app-container.ui-theme-blackcat #mascot-container.bgm-playing #mascot-hd-svg {
+    animation: none;
+  }
+}

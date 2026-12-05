@@ -8,6 +8,7 @@
 
   var STORAGE_KEY_SFX = 'bibi_sfx_enabled';
   var STORAGE_KEY_MIXER = 'bibi_mixer_volumes';
+  var STORAGE_KEY_BGM = 'bibi_bgm_state';
   var BLIP_BASE_HZ = 250;
   var BLIP_VARIATION_HZ = 15;
   var BLIP_DURATION_SEC = 0.04;
@@ -26,6 +27,27 @@
     reset: { rain: 20, campfire: 0, synth: 25, purr: 0 }
   };
 
+  var DEFAULT_BGM_TRACK_ID = 'boba_beats';
+  var DEFAULT_BGM_VOLUME = 65;
+  var RADIO_STREAM_URLS = [
+    'https://streams.ilovemusic.de/iloveradio17.mp3',
+    'https://play.streamafrica.net/lofiradio'
+  ];
+  var RADIO_CONNECT_TIMEOUT_MS = 6000;
+  var RADIO_OFFLINE_TITLE = '📻 Radio (Offline -> Boba Lo-Fi)';
+  var BGM_TRACKS = [
+    { id: 'boba_beats', title: '🎵 1. Boba Cafe Lo-Fi', stepMs: 395 },
+    { id: 'starlight_box', title: '✨ 2. Starlight Music Box', stepMs: 350 },
+    { id: 'cat_jazz', title: '🎷 3. Cozy Cat Jazz', stepMs: 325 },
+    { id: 'rpg_town', title: '🏰 4. 16-Bit RPG Town', stepMs: 300 },
+    { id: 'online_radio', title: '📻 5. Online Lo-Fi Radio', stepMs: 395 }
+  ];
+  var BGM_MIXER_PRESETS = {
+    study: { trackId: 'boba_beats', volume: 65 },
+    rainy: { trackId: 'cat_jazz', volume: 55 },
+    nap: { trackId: 'starlight_box', volume: 50 }
+  };
+
   // Space Lo-Fi chord progression: Cmaj7 -> Am7 -> Fmaj7 -> G6
   var LOFI_CHORDS = [
     [130.81, 196.0, 246.94, 329.63],  // Cmaj7 (C3, G3, B3, E4)
@@ -37,8 +59,19 @@
 
   var sfxEnabled = loadSfxSetting();
   var mixerVolumes = loadMixerVolumes();
+  var initialBgmState = loadBgmState();
+  var bgmTrackId = initialBgmState.trackId;
+  var bgmVolume = initialBgmState.volume;
+  var bgmPlaying = false; // Default false on page load to comply with autoplay policies
+  var bgmIsRadioLive = false;
+  var bgmRadioOfflineFallback = false;
+
   var audioCtx = null;
   var masterGain = null;
+  var bgmGain = null;
+  var bgmGainCtx = null;
+  var bgmNoiseBuffer = null;
+  var bgmNoiseBufferCtx = null;
   var hasUserGesture = false;
   var gestureListenersAttached = false;
 
@@ -46,6 +79,17 @@
   var mixerNodes = null;
   var synthChordIndex = 0;
   var ambientRainActive = null; // null = follow #scene-bg.weather-rain until set explicitly
+
+  var bgmSessionToken = 0;
+  var bgmSynthRunning = false;
+  var bgmActiveSynthKey = null;
+  var bgmSequencerTimerId = null;
+  var bgmTrackBus = null;
+  var bgmStepIndex = 0;
+  var bgmAudioEl = null;
+  var bgmRadioWatchdogId = null;
+  var bgmActiveNodes = [];
+  var suppressBgmDispatch = false;
 
   var activeRecognition = null;
   var manualAbortRecognition = false;
@@ -131,11 +175,84 @@
     }
   }
 
+  function getBgmTrackIndex(trackId) {
+    for (var i = 0; i < BGM_TRACKS.length; i += 1) {
+      if (BGM_TRACKS[i].id === trackId) {
+        return i;
+      }
+    }
+    return -1;
+  }
+
+  function getBgmTrackConfig(trackId) {
+    var idx = getBgmTrackIndex(trackId);
+    return idx !== -1 ? BGM_TRACKS[idx] : null;
+  }
+
+  function loadBgmState() {
+    var result = {
+      trackId: DEFAULT_BGM_TRACK_ID,
+      volume: DEFAULT_BGM_VOLUME
+    };
+    try {
+      if (typeof global.localStorage !== 'undefined' && global.localStorage) {
+        var raw = global.localStorage.getItem(STORAGE_KEY_BGM);
+        if (raw) {
+          var parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === 'object') {
+            if (typeof parsed.trackId === 'string' && getBgmTrackConfig(parsed.trackId)) {
+              result.trackId = parsed.trackId;
+            }
+            result.volume = clampVolume(parsed.volume, DEFAULT_BGM_VOLUME);
+          }
+        }
+      }
+    } catch (_err) {
+      // Ignore malformed JSON or restricted storage errors
+    }
+    return result;
+  }
+
+  function saveBgmState() {
+    try {
+      if (typeof global.localStorage !== 'undefined' && global.localStorage) {
+        global.localStorage.setItem(
+          STORAGE_KEY_BGM,
+          JSON.stringify({
+            trackId: bgmTrackId,
+            volume: bgmVolume
+          })
+        );
+      }
+    } catch (_err) {
+      // Ignore storage access errors
+    }
+  }
+
+  function getBgmTrackTitle() {
+    if (bgmTrackId === 'online_radio' && bgmPlaying && bgmRadioOfflineFallback) {
+      return RADIO_OFFLINE_TITLE;
+    }
+    var cfg = getBgmTrackConfig(bgmTrackId) || BGM_TRACKS[0];
+    return cfg.title;
+  }
+
+  function getBgmState() {
+    return {
+      playing: Boolean(bgmPlaying),
+      trackId: bgmTrackId,
+      trackTitle: getBgmTrackTitle(),
+      volume: bgmVolume,
+      isRadioLive: Boolean(bgmPlaying && bgmTrackId === 'online_radio' && bgmIsRadioLive)
+    };
+  }
+
   function dispatchSfxChangeEvent(enabled) {
     try {
       var target = (typeof window !== 'undefined' ? window : null) || global;
       var CustomEvt =
         (target && typeof target.CustomEvent === 'function' && target.CustomEvent) ||
+        (global && typeof global.CustomEvent === 'function' && global.CustomEvent) ||
         (typeof CustomEvent === 'function' ? CustomEvent : null);
       if (target && typeof target.dispatchEvent === 'function' && CustomEvt) {
         target.dispatchEvent(
@@ -143,6 +260,25 @@
             detail: { enabled: Boolean(enabled) }
           })
         );
+      }
+    } catch (_err) {
+      // Ignore event dispatch errors in restricted environments
+    }
+  }
+
+  function dispatchBgmChangeEvent() {
+    try {
+      var state = getBgmState();
+      var target = (typeof window !== 'undefined' ? window : null) || global;
+      var CustomEvt =
+        (target && typeof target.CustomEvent === 'function' && target.CustomEvent) ||
+        (global && typeof global.CustomEvent === 'function' && global.CustomEvent) ||
+        (typeof CustomEvent === 'function' ? CustomEvent : null);
+      if (target && typeof target.dispatchEvent === 'function') {
+        var evt = CustomEvt
+          ? new CustomEvt('bibi:bgm-change', { detail: state })
+          : { type: 'bibi:bgm-change', detail: state };
+        target.dispatchEvent(evt);
       }
     } catch (_err) {
       // Ignore event dispatch errors in restricted environments
@@ -837,6 +973,1065 @@
     }, stopDelayMs);
   }
 
+  function computeBgmTargetGain(volume) {
+    return clampVolume(volume, 0) / 100;
+  }
+
+  function ensureBgmGain(ctx) {
+    if (!ctx || typeof ctx.createGain !== 'function') {
+      return null;
+    }
+    if (!bgmGain || bgmGainCtx !== ctx) {
+      try {
+        bgmGain = ctx.createGain();
+        bgmGain.gain.value = computeBgmTargetGain(bgmVolume);
+        bgmGain.connect(getDestinationNode(ctx));
+        bgmGainCtx = ctx;
+      } catch (_err) {
+        bgmGain = null;
+        bgmGainCtx = null;
+      }
+    }
+    return bgmGain;
+  }
+
+  function updateBgmVolumeLive(immediate) {
+    var clampedVol = clampVolume(bgmVolume, 0);
+    if (bgmAudioEl) {
+      try {
+        bgmAudioEl.volume = clampedVol / 100;
+      } catch (_err) {}
+    }
+    if (audioCtx) {
+      var gainNode = ensureBgmGain(audioCtx);
+      if (gainNode && gainNode.gain) {
+        var now = audioCtx.currentTime || 0;
+        setAudioParam(gainNode.gain, computeBgmTargetGain(clampedVol), now, immediate ? 0 : 0.06);
+      }
+    }
+  }
+
+  function getBgmNoiseBuffer(ctx) {
+    if (!ctx || typeof ctx.createBuffer !== 'function') {
+      return null;
+    }
+    if (bgmNoiseBuffer && bgmNoiseBufferCtx === ctx) {
+      return bgmNoiseBuffer;
+    }
+    try {
+      var sampleRate = ctx.sampleRate || 44100;
+      var length = Math.floor(sampleRate * 0.6);
+      var buffer = ctx.createBuffer(1, length, sampleRate);
+      if (buffer && typeof buffer.getChannelData === 'function') {
+        var data = buffer.getChannelData(0);
+        var last = 0;
+        for (var i = 0; i < length; i += 1) {
+          var white = Math.random() * 2 - 1;
+          last = (last + 0.08 * white) / 1.08;
+          data[i] = Math.max(-0.9, Math.min(0.9, white * 0.65 + last * 0.35));
+        }
+      }
+      bgmNoiseBuffer = buffer;
+      bgmNoiseBufferCtx = ctx;
+      return buffer;
+    } catch (_err) {
+      return null;
+    }
+  }
+
+  function trackBgmNode(node, endTime) {
+    if (!node) {
+      return;
+    }
+    bgmActiveNodes.push({ node: node, endTime: endTime || 0 });
+    if (bgmActiveNodes.length > 64) {
+      bgmActiveNodes.splice(0, bgmActiveNodes.length - 64);
+    }
+  }
+
+  function pruneBgmNodes(now) {
+    if (!bgmActiveNodes.length) {
+      return;
+    }
+    var kept = [];
+    for (var i = 0; i < bgmActiveNodes.length; i += 1) {
+      if (bgmActiveNodes[i].endTime > now) {
+        kept.push(bgmActiveNodes[i]);
+      }
+    }
+    bgmActiveNodes = kept;
+  }
+
+  function playEpianoChord(ctx, dest, freqs, startTime, durationSec, peakGain, strumSec) {
+    if (!ctx || !dest || typeof ctx.createOscillator !== 'function' || typeof ctx.createGain !== 'function') {
+      return;
+    }
+    try {
+      var filter = typeof ctx.createBiquadFilter === 'function' ? ctx.createBiquadFilter() : null;
+      if (filter) {
+        filter.type = 'lowpass';
+        filter.frequency.value = 1150;
+        filter.Q.value = 0.6;
+        filter.connect(dest);
+      }
+      var target = filter || dest;
+      var strum = typeof strumSec === 'number' ? strumSec : 0.018;
+
+      for (var i = 0; i < freqs.length; i += 1) {
+        var freq = freqs[i];
+        var t = startTime + i * strum;
+
+        var bodyOsc = ctx.createOscillator();
+        var bodyGain = ctx.createGain();
+        bodyOsc.type = 'sine';
+        setParamAt(bodyOsc.frequency, freq, t);
+        setParamAt(bodyGain.gain, 0.0001, t);
+        rampParamLinear(bodyGain.gain, peakGain, t + 0.016);
+        rampParamExp(bodyGain.gain, Math.max(0.0002, peakGain * 0.42), t + durationSec * 0.58);
+        rampParamExp(bodyGain.gain, 0.0001, t + durationSec);
+        bodyOsc.connect(bodyGain);
+        bodyGain.connect(target);
+        bodyOsc.start(t);
+        bodyOsc.stop(t + durationSec + 0.02);
+        trackBgmNode(bodyOsc, t + durationSec + 0.02);
+
+        var tineOsc = ctx.createOscillator();
+        var tineGain = ctx.createGain();
+        tineOsc.type = 'triangle';
+        setParamAt(tineOsc.frequency, freq * 2, t);
+        setParamAt(tineGain.gain, 0.0001, t);
+        rampParamLinear(tineGain.gain, peakGain * 0.24, t + 0.006);
+        rampParamExp(tineGain.gain, 0.0001, t + 0.13);
+        tineOsc.connect(tineGain);
+        tineGain.connect(target);
+        tineOsc.start(t);
+        tineOsc.stop(t + 0.15);
+        trackBgmNode(tineOsc, t + 0.15);
+      }
+    } catch (_err) {}
+  }
+
+  function playSubBassNote(ctx, dest, freq, startTime, durationSec, peakGain) {
+    if (!ctx || !dest || typeof ctx.createOscillator !== 'function' || typeof ctx.createGain !== 'function') {
+      return;
+    }
+    try {
+      var filter = typeof ctx.createBiquadFilter === 'function' ? ctx.createBiquadFilter() : null;
+      if (filter) {
+        filter.type = 'lowpass';
+        filter.frequency.value = 240;
+        filter.connect(dest);
+      }
+      var target = filter || dest;
+
+      var subOsc = ctx.createOscillator();
+      var subGain = ctx.createGain();
+      subOsc.type = 'sine';
+      setParamAt(subOsc.frequency, freq, startTime);
+      setParamAt(subGain.gain, 0.0001, startTime);
+      rampParamLinear(subGain.gain, peakGain, startTime + 0.018);
+      rampParamExp(subGain.gain, 0.0001, startTime + durationSec);
+      subOsc.connect(subGain);
+      subGain.connect(target);
+      subOsc.start(startTime);
+      subOsc.stop(startTime + durationSec + 0.02);
+      trackBgmNode(subOsc, startTime + durationSec + 0.02);
+
+      var warmOsc = ctx.createOscillator();
+      var warmGain = ctx.createGain();
+      warmOsc.type = 'triangle';
+      setParamAt(warmOsc.frequency, freq, startTime);
+      setParamAt(warmGain.gain, 0.0001, startTime);
+      rampParamLinear(warmGain.gain, peakGain * 0.25, startTime + 0.015);
+      rampParamExp(warmGain.gain, 0.0001, startTime + durationSec * 0.85);
+      warmOsc.connect(warmGain);
+      warmGain.connect(target);
+      warmOsc.start(startTime);
+      warmOsc.stop(startTime + durationSec + 0.02);
+      trackBgmNode(warmOsc, startTime + durationSec + 0.02);
+    } catch (_err) {}
+  }
+
+  function playLofiKick(ctx, dest, startTime, peakGain) {
+    if (!ctx || !dest || typeof ctx.createOscillator !== 'function' || typeof ctx.createGain !== 'function') {
+      return;
+    }
+    try {
+      var filter = typeof ctx.createBiquadFilter === 'function' ? ctx.createBiquadFilter() : null;
+      if (filter) {
+        filter.type = 'lowpass';
+        filter.frequency.value = 250;
+        filter.connect(dest);
+      }
+      var target = filter || dest;
+
+      var osc = ctx.createOscillator();
+      var gain = ctx.createGain();
+      osc.type = 'sine';
+      setParamAt(osc.frequency, 115, startTime);
+      rampParamExp(osc.frequency, 42, startTime + 0.11);
+
+      setParamAt(gain.gain, 0.0001, startTime);
+      rampParamLinear(gain.gain, peakGain, startTime + 0.006);
+      rampParamExp(gain.gain, 0.0001, startTime + 0.16);
+
+      osc.connect(gain);
+      gain.connect(target);
+      osc.start(startTime);
+      osc.stop(startTime + 0.18);
+      trackBgmNode(osc, startTime + 0.18);
+    } catch (_err) {}
+  }
+
+  function playBrushedSnare(ctx, dest, startTime, peakGain) {
+    if (!ctx || !dest || typeof ctx.createGain !== 'function') {
+      return;
+    }
+    try {
+      var noiseBuffer = getBgmNoiseBuffer(ctx);
+      if (noiseBuffer && typeof ctx.createBufferSource === 'function') {
+        var src = ctx.createBufferSource();
+        src.buffer = noiseBuffer;
+        var filter = typeof ctx.createBiquadFilter === 'function' ? ctx.createBiquadFilter() : null;
+        if (filter) {
+          filter.type = 'bandpass';
+          filter.frequency.value = 1450;
+          filter.Q.value = 0.9;
+        }
+        var gain = ctx.createGain();
+        setParamAt(gain.gain, 0.0001, startTime);
+        rampParamLinear(gain.gain, peakGain, startTime + 0.008);
+        rampParamExp(gain.gain, 0.0001, startTime + 0.13);
+
+        if (filter) {
+          src.connect(filter);
+          filter.connect(gain);
+        } else {
+          src.connect(gain);
+        }
+        gain.connect(dest);
+        src.start(startTime);
+        src.stop(startTime + 0.15);
+        trackBgmNode(src, startTime + 0.15);
+      }
+
+      if (typeof ctx.createOscillator === 'function') {
+        var bodyOsc = ctx.createOscillator();
+        var bodyGain = ctx.createGain();
+        bodyOsc.type = 'triangle';
+        setParamAt(bodyOsc.frequency, 180, startTime);
+        rampParamExp(bodyOsc.frequency, 125, startTime + 0.06);
+        setParamAt(bodyGain.gain, 0.0001, startTime);
+        rampParamLinear(bodyGain.gain, peakGain * 0.35, startTime + 0.005);
+        rampParamExp(bodyGain.gain, 0.0001, startTime + 0.08);
+        bodyOsc.connect(bodyGain);
+        bodyGain.connect(dest);
+        bodyOsc.start(startTime);
+        bodyOsc.stop(startTime + 0.09);
+        trackBgmNode(bodyOsc, startTime + 0.09);
+      }
+    } catch (_err) {}
+  }
+
+  function playHiHatTick(ctx, dest, startTime, peakGain) {
+    if (!ctx || !dest || typeof ctx.createBufferSource !== 'function' || typeof ctx.createGain !== 'function') {
+      return;
+    }
+    try {
+      var noiseBuffer = getBgmNoiseBuffer(ctx);
+      if (!noiseBuffer) {
+        return;
+      }
+      var src = ctx.createBufferSource();
+      src.buffer = noiseBuffer;
+      var filter = typeof ctx.createBiquadFilter === 'function' ? ctx.createBiquadFilter() : null;
+      if (filter) {
+        filter.type = 'highpass';
+        filter.frequency.value = 5400;
+        filter.Q.value = 0.8;
+      }
+      var gain = ctx.createGain();
+      setParamAt(gain.gain, 0.0001, startTime);
+      rampParamLinear(gain.gain, peakGain, startTime + 0.004);
+      rampParamExp(gain.gain, 0.0001, startTime + 0.042);
+
+      if (filter) {
+        src.connect(filter);
+        filter.connect(gain);
+      } else {
+        src.connect(gain);
+      }
+      gain.connect(dest);
+      src.start(startTime);
+      src.stop(startTime + 0.055);
+      trackBgmNode(src, startTime + 0.055);
+    } catch (_err) {}
+  }
+
+  function playMusicBoxNote(ctx, dest, freq, startTime, durationSec, peakGain) {
+    if (!ctx || !dest || typeof ctx.createOscillator !== 'function' || typeof ctx.createGain !== 'function') {
+      return;
+    }
+    try {
+      var osc = ctx.createOscillator();
+      var gain = ctx.createGain();
+      osc.type = 'sine';
+      setParamAt(osc.frequency, freq, startTime);
+      setParamAt(gain.gain, 0.0001, startTime);
+      rampParamLinear(gain.gain, peakGain, startTime + 0.004);
+      rampParamExp(gain.gain, 0.0001, startTime + durationSec);
+      osc.connect(gain);
+      gain.connect(dest);
+      osc.start(startTime);
+      osc.stop(startTime + durationSec + 0.02);
+      trackBgmNode(osc, startTime + durationSec + 0.02);
+
+      // Bright sparkling harmonic ping
+      var pingOsc = ctx.createOscillator();
+      var pingGain = ctx.createGain();
+      pingOsc.type = 'sine';
+      setParamAt(pingOsc.frequency, freq * 2, startTime);
+      setParamAt(pingGain.gain, 0.0001, startTime);
+      rampParamLinear(pingGain.gain, peakGain * 0.34, startTime + 0.003);
+      rampParamExp(pingGain.gain, 0.0001, startTime + 0.12);
+      pingOsc.connect(pingGain);
+      pingGain.connect(dest);
+      pingOsc.start(startTime);
+      pingOsc.stop(startTime + 0.14);
+      trackBgmNode(pingOsc, startTime + 0.14);
+    } catch (_err) {}
+  }
+
+  function playSoftPadChord(ctx, dest, freqs, startTime, durationSec, peakGain) {
+    if (!ctx || !dest || typeof ctx.createOscillator !== 'function' || typeof ctx.createGain !== 'function') {
+      return;
+    }
+    try {
+      var filter = typeof ctx.createBiquadFilter === 'function' ? ctx.createBiquadFilter() : null;
+      if (filter) {
+        filter.type = 'lowpass';
+        filter.frequency.value = 620;
+        filter.Q.value = 0.6;
+        filter.connect(dest);
+      }
+      var target = filter || dest;
+
+      for (var i = 0; i < freqs.length; i += 1) {
+        var osc = ctx.createOscillator();
+        var gain = ctx.createGain();
+        osc.type = 'sine';
+        setParamAt(osc.frequency, freqs[i], startTime);
+        setParamAt(gain.gain, 0.0001, startTime);
+        rampParamLinear(gain.gain, peakGain, startTime + 0.32);
+        rampParamLinear(gain.gain, peakGain * 0.72, startTime + durationSec * 0.7);
+        rampParamExp(gain.gain, 0.0001, startTime + durationSec);
+        osc.connect(gain);
+        gain.connect(target);
+        osc.start(startTime);
+        osc.stop(startTime + durationSec + 0.03);
+        trackBgmNode(osc, startTime + durationSec + 0.03);
+      }
+    } catch (_err) {}
+  }
+
+  function playWalkingBassNote(ctx, dest, freq, startTime, durationSec, peakGain) {
+    if (!ctx || !dest || typeof ctx.createOscillator !== 'function' || typeof ctx.createGain !== 'function') {
+      return;
+    }
+    try {
+      var filter = typeof ctx.createBiquadFilter === 'function' ? ctx.createBiquadFilter() : null;
+      if (filter) {
+        filter.type = 'lowpass';
+        filter.frequency.value = 360;
+        filter.Q.value = 0.7;
+        filter.connect(dest);
+      }
+      var target = filter || dest;
+
+      var triOsc = ctx.createOscillator();
+      var triGain = ctx.createGain();
+      triOsc.type = 'triangle';
+      setParamAt(triOsc.frequency, freq, startTime);
+      setParamAt(triGain.gain, 0.0001, startTime);
+      rampParamLinear(triGain.gain, peakGain * 0.75, startTime + 0.012);
+      rampParamExp(triGain.gain, 0.0001, startTime + durationSec);
+      triOsc.connect(triGain);
+      triGain.connect(target);
+      triOsc.start(startTime);
+      triOsc.stop(startTime + durationSec + 0.02);
+      trackBgmNode(triOsc, startTime + durationSec + 0.02);
+
+      var sinOsc = ctx.createOscillator();
+      var sinGain = ctx.createGain();
+      sinOsc.type = 'sine';
+      setParamAt(sinOsc.frequency, freq, startTime);
+      setParamAt(sinGain.gain, 0.0001, startTime);
+      rampParamLinear(sinGain.gain, peakGain, startTime + 0.014);
+      rampParamExp(sinGain.gain, 0.0001, startTime + durationSec);
+      sinOsc.connect(sinGain);
+      sinGain.connect(target);
+      sinOsc.start(startTime);
+      sinOsc.stop(startTime + durationSec + 0.02);
+      trackBgmNode(sinOsc, startTime + durationSec + 0.02);
+    } catch (_err) {}
+  }
+
+  function playJazzBrush(ctx, dest, startTime, durationSec, peakGain) {
+    if (!ctx || !dest || typeof ctx.createBufferSource !== 'function' || typeof ctx.createGain !== 'function') {
+      return;
+    }
+    try {
+      var noiseBuffer = getBgmNoiseBuffer(ctx);
+      if (!noiseBuffer) {
+        return;
+      }
+      var src = ctx.createBufferSource();
+      src.buffer = noiseBuffer;
+      var filter = typeof ctx.createBiquadFilter === 'function' ? ctx.createBiquadFilter() : null;
+      if (filter) {
+        filter.type = 'bandpass';
+        filter.frequency.value = 3400;
+        filter.Q.value = 0.7;
+      }
+      var gain = ctx.createGain();
+      setParamAt(gain.gain, 0.0001, startTime);
+      rampParamLinear(gain.gain, peakGain, startTime + 0.008);
+      rampParamExp(gain.gain, 0.0001, startTime + durationSec);
+
+      if (filter) {
+        src.connect(filter);
+        filter.connect(gain);
+      } else {
+        src.connect(gain);
+      }
+      gain.connect(dest);
+      src.start(startTime);
+      src.stop(startTime + durationSec + 0.02);
+      trackBgmNode(src, startTime + durationSec + 0.02);
+    } catch (_err) {}
+  }
+
+  function playFluteNote(ctx, dest, freq, startTime, durationSec, peakGain) {
+    if (!ctx || !dest || typeof ctx.createOscillator !== 'function' || typeof ctx.createGain !== 'function') {
+      return;
+    }
+    try {
+      var filter = typeof ctx.createBiquadFilter === 'function' ? ctx.createBiquadFilter() : null;
+      if (filter) {
+        filter.type = 'lowpass';
+        filter.frequency.value = 1350;
+        filter.Q.value = 0.6;
+        filter.connect(dest);
+      }
+      var target = filter || dest;
+
+      var triOsc = ctx.createOscillator();
+      var triGain = ctx.createGain();
+      triOsc.type = 'triangle';
+      setParamAt(triOsc.frequency, freq, startTime);
+      setParamAt(triGain.gain, 0.0001, startTime);
+      rampParamLinear(triGain.gain, peakGain, startTime + 0.032);
+      rampParamLinear(triGain.gain, peakGain * 0.8, startTime + durationSec * 0.72);
+      rampParamExp(triGain.gain, 0.0001, startTime + durationSec);
+      triOsc.connect(triGain);
+      triGain.connect(target);
+      triOsc.start(startTime);
+      triOsc.stop(startTime + durationSec + 0.02);
+      trackBgmNode(triOsc, startTime + durationSec + 0.02);
+
+      var pulseOsc = ctx.createOscillator();
+      var pulseGain = ctx.createGain();
+      pulseOsc.type = 'square';
+      setParamAt(pulseOsc.frequency, freq, startTime);
+      setParamAt(pulseGain.gain, 0.0001, startTime);
+      rampParamLinear(pulseGain.gain, peakGain * 0.16, startTime + 0.028);
+      rampParamExp(pulseGain.gain, 0.0001, startTime + durationSec * 0.9);
+      pulseOsc.connect(pulseGain);
+      pulseGain.connect(target);
+      pulseOsc.start(startTime);
+      pulseOsc.stop(startTime + durationSec + 0.02);
+      trackBgmNode(pulseOsc, startTime + durationSec + 0.02);
+    } catch (_err) {}
+  }
+
+  function playHarpPluck(ctx, dest, freq, startTime, durationSec, peakGain) {
+    if (!ctx || !dest || typeof ctx.createOscillator !== 'function' || typeof ctx.createGain !== 'function') {
+      return;
+    }
+    try {
+      var filter = typeof ctx.createBiquadFilter === 'function' ? ctx.createBiquadFilter() : null;
+      if (filter) {
+        filter.type = 'lowpass';
+        filter.frequency.value = 1500;
+        filter.connect(dest);
+      }
+      var target = filter || dest;
+
+      var triOsc = ctx.createOscillator();
+      var triGain = ctx.createGain();
+      triOsc.type = 'triangle';
+      setParamAt(triOsc.frequency, freq, startTime);
+      setParamAt(triGain.gain, 0.0001, startTime);
+      rampParamLinear(triGain.gain, peakGain, startTime + 0.006);
+      rampParamExp(triGain.gain, 0.0001, startTime + durationSec);
+      triOsc.connect(triGain);
+      triGain.connect(target);
+      triOsc.start(startTime);
+      triOsc.stop(startTime + durationSec + 0.02);
+      trackBgmNode(triOsc, startTime + durationSec + 0.02);
+    } catch (_err) {}
+  }
+
+  function renderBobaBeatsStep(ctx, dest, step) {
+    var chords = [
+      { notes: [261.63, 329.63, 392.0, 493.88], bass: 65.41, fifth: 98.0 },   // Cmaj7
+      { notes: [220.0, 261.63, 329.63, 392.0], bass: 55.0, fifth: 82.41 },    // Am7
+      { notes: [174.61, 220.0, 261.63, 329.63], bass: 87.31, fifth: 65.41 },  // Fmaj7
+      { notes: [196.0, 246.94, 293.66, 329.63], bass: 98.0, fifth: 73.42 }    // G6
+    ];
+    var melMap = {
+      2: 659.25,
+      6: 783.99,
+      10: 523.25,
+      14: 659.25,
+      18: 440.0,
+      22: 523.25,
+      26: 587.33,
+      30: 659.25
+    };
+    var s = step % 32;
+    var bar = Math.floor(s / 8);
+    var barStep = s % 8;
+    var chord = chords[bar];
+    var now = (ctx.currentTime || 0) + 0.015;
+    var swing = barStep % 2 === 1 ? 0.022 : 0;
+    var t = now + swing;
+
+    if (barStep === 0) {
+      playEpianoChord(ctx, dest, chord.notes, t, 1.85, 0.052, 0.02);
+      playSubBassNote(ctx, dest, chord.bass, t, 0.95, 0.11);
+      playLofiKick(ctx, dest, t, 0.15);
+    } else if (barStep === 3) {
+      playSubBassNote(ctx, dest, chord.bass, t, 0.45, 0.075);
+      playLofiKick(ctx, dest, t, 0.12);
+    } else if (barStep === 4) {
+      playSubBassNote(ctx, dest, chord.fifth, t, 0.65, 0.085);
+      if (bar % 2 === 0) {
+        playLofiKick(ctx, dest, t, 0.125);
+      }
+    } else if (barStep === 5) {
+      playEpianoChord(ctx, dest, chord.notes, t, 0.95, 0.036, 0.012);
+    }
+
+    if (barStep === 2 || barStep === 6) {
+      playBrushedSnare(ctx, dest, t, 0.042);
+    }
+
+    playHiHatTick(ctx, dest, t, barStep % 2 === 0 ? 0.022 : 0.012);
+
+    if (melMap[s]) {
+      playEpianoChord(ctx, dest, [melMap[s]], t, 0.72, 0.032, 0);
+    }
+  }
+
+  function renderStarlightBoxStep(ctx, dest, step) {
+    var bars = [
+      { pad: [261.63, 329.63, 392.0], arp: [261.63, 392.0, 493.88, 392.0, 329.63, 392.0, 493.88, 329.63] },  // Cmaj7
+      { pad: [246.94, 329.63, 392.0], arp: [329.63, 392.0, 493.88, 392.0, 293.66, 392.0, 493.88, 293.66] },  // Em7
+      { pad: [174.61, 220.0, 261.63], arp: [349.23, 440.0, 523.25, 440.0, 329.63, 440.0, 523.25, 329.63] },  // Fmaj7
+      { pad: [196.0, 246.94, 293.66], arp: [392.0, 493.88, 587.33, 493.88, 329.63, 493.88, 587.33, 392.0] }   // G6
+    ];
+    var lullaby = {
+      0: 659.25,
+      3: 783.99,
+      6: 987.77,
+      8: 880.0,
+      11: 783.99,
+      14: 659.25,
+      16: 698.46,
+      19: 659.25,
+      22: 587.33,
+      24: 587.33,
+      28: 523.25
+    };
+    var s = step % 32;
+    var bar = Math.floor(s / 8);
+    var barStep = s % 8;
+    var cfg = bars[bar];
+    var now = (ctx.currentTime || 0) + 0.015;
+
+    if (barStep === 0) {
+      playSoftPadChord(ctx, dest, cfg.pad, now, 2.65, 0.032);
+    }
+
+    playMusicBoxNote(ctx, dest, cfg.arp[barStep], now, 0.72, 0.052);
+
+    if (lullaby[s]) {
+      playMusicBoxNote(ctx, dest, lullaby[s], now + 0.008, 0.95, 0.068);
+    }
+  }
+
+  function renderCatJazzStep(ctx, dest, step) {
+    var bars = [
+      // Dm7
+      { chord: [293.66, 349.23, 440.0, 523.25], walk: [73.42, 87.31, 98.0, 103.83] },
+      // G7 (G9 voicing)
+      { chord: [246.94, 293.66, 349.23, 440.0], walk: [98.0, 123.47, 146.83, 138.59] },
+      // Cmaj7
+      { chord: [261.63, 329.63, 392.0, 493.88], walk: [65.41, 82.41, 98.0, 123.47] },
+      // A7
+      { chord: [220.0, 277.18, 329.63, 392.0], walk: [55.0, 69.3, 82.41, 77.78] }
+    ];
+    var jazzMel = {
+      1: 698.46,
+      4: 659.25,
+      7: 587.33,
+      10: 493.88,
+      13: 587.33,
+      16: 659.25,
+      19: 783.99,
+      22: 659.25,
+      25: 554.37,
+      28: 440.0
+    };
+    var s = step % 32;
+    var bar = Math.floor(s / 8);
+    var barStep = s % 8;
+    var cfg = bars[bar];
+    var now = (ctx.currentTime || 0) + 0.015;
+    var swing = barStep % 2 === 1 ? 0.032 : 0;
+    var t = now + swing;
+
+    if (barStep % 2 === 0) {
+      playWalkingBassNote(ctx, dest, cfg.walk[barStep / 2], t, 0.54, 0.11);
+    }
+
+    if (barStep === 0) {
+      playEpianoChord(ctx, dest, cfg.chord, t, 0.72, 0.052, 0.015);
+      playLofiKick(ctx, dest, t, 0.085);
+    } else if (barStep === 3) {
+      playEpianoChord(ctx, dest, cfg.chord, t, 0.48, 0.042, 0.01);
+    } else if (barStep === 6) {
+      playEpianoChord(ctx, dest, cfg.chord, t, 0.44, 0.038, 0.01);
+    }
+
+    if (barStep === 0 || barStep === 2 || barStep === 3 || barStep === 4 || barStep === 6 || barStep === 7) {
+      playJazzBrush(ctx, dest, t, barStep === 2 || barStep === 6 ? 0.11 : 0.075, barStep === 2 || barStep === 6 ? 0.028 : 0.018);
+    }
+    if (barStep === 2 || barStep === 6) {
+      playBrushedSnare(ctx, dest, t, 0.025);
+    }
+
+    if (jazzMel[s]) {
+      playEpianoChord(ctx, dest, [jazzMel[s]], t, 0.65, 0.04, 0);
+    }
+  }
+
+  function renderRpgTownStep(ctx, dest, step) {
+    var bars = [
+      { arp: [261.63, 329.63, 392.0, 523.25], bass: 130.81 }, // C
+      { arp: [246.94, 293.66, 392.0, 493.88], bass: 123.47 }, // G/B
+      { arp: [220.0, 261.63, 329.63, 440.0], bass: 110.0 },   // Am
+      { arp: [164.81, 246.94, 329.63, 392.0], bass: 82.41 },  // Em
+      { arp: [174.61, 220.0, 261.63, 349.23], bass: 87.31 },  // F
+      { arp: [164.81, 261.63, 329.63, 392.0], bass: 82.41 },  // C/E
+      { arp: [146.83, 220.0, 261.63, 349.23], bass: 73.42 },  // Dm7
+      { arp: [196.0, 246.94, 293.66, 392.0], bass: 98.0 }     // G
+    ];
+    var arpOrder = [0, 1, 2, 3, 2, 1, 2, 3];
+    var fluteMap = {
+      0: { f: 659.25, d: 0.56 },  // E5
+      2: { f: 783.99, d: 0.56 },  // G5
+      4: { f: 880.0, d: 0.56 },   // A5
+      6: { f: 783.99, d: 0.56 },  // G5
+      8: { f: 587.33, d: 0.56 },  // D5
+      10: { f: 698.46, d: 0.56 }, // F5
+      12: { f: 659.25, d: 0.85 }, // E5
+      16: { f: 523.25, d: 0.56 }, // C5
+      18: { f: 659.25, d: 0.56 }, // E5
+      20: { f: 783.99, d: 0.56 }, // G5
+      22: { f: 659.25, d: 0.56 }, // E5
+      24: { f: 493.88, d: 0.56 }, // B4
+      26: { f: 587.33, d: 0.56 }, // D5
+      28: { f: 659.25, d: 0.85 }, // E5
+      32: { f: 698.46, d: 0.56 }, // F5
+      34: { f: 659.25, d: 0.56 }, // E5
+      36: { f: 587.33, d: 0.56 }, // D5
+      38: { f: 523.25, d: 0.56 }, // C5
+      40: { f: 659.25, d: 0.56 }, // E5
+      42: { f: 587.33, d: 0.56 }, // D5
+      44: { f: 523.25, d: 0.85 }, // C5
+      48: { f: 587.33, d: 0.56 }, // D5
+      50: { f: 659.25, d: 0.56 }, // E5
+      52: { f: 698.46, d: 0.56 }, // F5
+      54: { f: 659.25, d: 0.56 }, // E5
+      56: { f: 587.33, d: 1.05 }, // D5
+      60: { f: 783.99, d: 0.85 }  // G5
+    };
+    var s = step % 64;
+    var bar = Math.floor(s / 8);
+    var barStep = s % 8;
+    var cfg = bars[bar];
+    var now = (ctx.currentTime || 0) + 0.015;
+
+    var harpFreq = cfg.arp[arpOrder[barStep]];
+    playHarpPluck(ctx, dest, harpFreq, now, 0.48, 0.044);
+
+    if (barStep === 0 || barStep === 4) {
+      playSubBassNote(ctx, dest, cfg.bass, now, 0.85, 0.062);
+    }
+
+    if (fluteMap[s]) {
+      playFluteNote(ctx, dest, fluteMap[s].f, now, fluteMap[s].d, 0.058);
+    }
+  }
+
+  function renderBgmStep(ctx, dest, synthKey, step) {
+    if (!ctx || !dest || ctx.state === 'suspended') {
+      return;
+    }
+    pruneBgmNodes(ctx.currentTime || 0);
+    switch (synthKey) {
+      case 'starlight_box':
+        renderStarlightBoxStep(ctx, dest, step);
+        break;
+      case 'cat_jazz':
+        renderCatJazzStep(ctx, dest, step);
+        break;
+      case 'rpg_town':
+        renderRpgTownStep(ctx, dest, step);
+        break;
+      case 'boba_beats':
+      default:
+        renderBobaBeatsStep(ctx, dest, step);
+        break;
+    }
+  }
+
+  function clearBgmSynthOnly() {
+    if (bgmSequencerTimerId !== null) {
+      clearInterval(bgmSequencerTimerId);
+      bgmSequencerTimerId = null;
+    }
+    bgmSynthRunning = false;
+    bgmActiveSynthKey = null;
+
+    var oldBus = bgmTrackBus;
+    var oldNodes = bgmActiveNodes.slice();
+    var ctx = audioCtx;
+    bgmTrackBus = null;
+    bgmActiveNodes = [];
+
+    if (oldBus && ctx && oldBus.gain) {
+      var now = ctx.currentTime || 0;
+      try {
+        if (typeof oldBus.gain.cancelScheduledValues === 'function') {
+          oldBus.gain.cancelScheduledValues(now);
+        }
+        if (typeof oldBus.gain.linearRampToValueAtTime === 'function') {
+          oldBus.gain.setValueAtTime(oldBus.gain.value, now);
+          oldBus.gain.linearRampToValueAtTime(0.0001, now + 0.1);
+        } else {
+          oldBus.gain.value = 0;
+        }
+      } catch (_err) {
+        oldBus.gain.value = 0;
+      }
+
+      var cleanupTimer = setTimeout(function () {
+        for (var i = 0; i < oldNodes.length; i += 1) {
+          try {
+            if (oldNodes[i] && oldNodes[i].node && typeof oldNodes[i].node.stop === 'function') {
+              oldNodes[i].node.stop();
+            }
+          } catch (_e1) {}
+        }
+        try {
+          if (typeof oldBus.disconnect === 'function') {
+            oldBus.disconnect();
+          }
+        } catch (_e2) {}
+      }, 120);
+      if (cleanupTimer && typeof cleanupTimer.unref === 'function') {
+        cleanupTimer.unref();
+      }
+    } else if (oldBus && typeof oldBus.disconnect === 'function') {
+      try {
+        oldBus.disconnect();
+      } catch (_e3) {}
+    }
+  }
+
+  function clearRadioWatchdog() {
+    if (bgmRadioWatchdogId !== null) {
+      clearTimeout(bgmRadioWatchdogId);
+      bgmRadioWatchdogId = null;
+    }
+  }
+
+  function teardownRadioAudio() {
+    var audio = bgmAudioEl;
+    bgmAudioEl = null;
+    if (!audio) {
+      return;
+    }
+    try {
+      if (audio._bibiListeners && typeof audio.removeEventListener === 'function') {
+        audio.removeEventListener('playing', audio._bibiListeners.onLive);
+        audio.removeEventListener('canplay', audio._bibiListeners.onLive);
+        audio.removeEventListener('error', audio._bibiListeners.onFail);
+        audio.removeEventListener('stalled', audio._bibiListeners.onFail);
+      }
+      audio._bibiListeners = null;
+      audio.onplaying = null;
+      audio.oncanplay = null;
+      audio.onerror = null;
+      audio.onstalled = null;
+      if (typeof audio.pause === 'function') {
+        audio.pause();
+      }
+      audio.src = '';
+      if (typeof audio.load === 'function') {
+        audio.load();
+      }
+    } catch (_err) {}
+  }
+
+  function clearRadioOnly() {
+    clearRadioWatchdog();
+    teardownRadioAudio();
+    bgmIsRadioLive = false;
+    bgmRadioOfflineFallback = false;
+  }
+
+  function stopBgmPlayback() {
+    bgmSessionToken += 1;
+    clearRadioOnly();
+    clearBgmSynthOnly();
+  }
+
+  function startBgmSynth(synthKey, sessionToken) {
+    if (!bgmPlaying || !sfxEnabled || sessionToken !== bgmSessionToken) {
+      return;
+    }
+    var ctx = ensureAudioContext();
+    if (!ctx || ctx.state === 'suspended') {
+      return;
+    }
+    var masterBgm = ensureBgmGain(ctx);
+    if (!masterBgm || typeof ctx.createGain !== 'function') {
+      return;
+    }
+
+    clearBgmSynthOnly();
+
+    var cfg = getBgmTrackConfig(synthKey) || BGM_TRACKS[0];
+    var stepMs = cfg.stepMs || 395;
+
+    try {
+      var bus = ctx.createGain();
+      bus.gain.value = 1.0;
+      bus.connect(masterBgm);
+      bgmTrackBus = bus;
+      bgmActiveSynthKey = synthKey;
+      bgmSynthRunning = true;
+      bgmStepIndex = 0;
+
+      updateBgmVolumeLive(true);
+      renderBgmStep(ctx, bus, synthKey, bgmStepIndex);
+      bgmStepIndex += 1;
+
+      bgmSequencerTimerId = setInterval(function () {
+        if (!bgmPlaying || !sfxEnabled || !bgmSynthRunning || sessionToken !== bgmSessionToken || bgmTrackBus !== bus) {
+          return;
+        }
+        renderBgmStep(audioCtx, bus, synthKey, bgmStepIndex);
+        bgmStepIndex += 1;
+      }, stepMs);
+      if (bgmSequencerTimerId && typeof bgmSequencerTimerId.unref === 'function') {
+        bgmSequencerTimerId.unref();
+      }
+    } catch (_err) {
+      bgmSynthRunning = false;
+      bgmActiveSynthKey = null;
+      bgmTrackBus = null;
+    }
+  }
+
+  function activateRadioOfflineFallback(sessionToken) {
+    if (sessionToken !== bgmSessionToken || !bgmPlaying || bgmTrackId !== 'online_radio') {
+      return;
+    }
+    clearRadioWatchdog();
+    teardownRadioAudio();
+    bgmIsRadioLive = false;
+    bgmRadioOfflineFallback = true;
+    startBgmSynth('boba_beats', sessionToken);
+    if (!suppressBgmDispatch) {
+      dispatchBgmChangeEvent();
+    }
+  }
+
+  function tryRadioStreamAtIndex(urlIndex, sessionToken) {
+    if (sessionToken !== bgmSessionToken || !bgmPlaying || bgmTrackId !== 'online_radio') {
+      return;
+    }
+    var AudioCtor =
+      (typeof global.Audio === 'function' && global.Audio) ||
+      (typeof Audio === 'function' && Audio) ||
+      null;
+    if (!AudioCtor || urlIndex >= RADIO_STREAM_URLS.length) {
+      activateRadioOfflineFallback(sessionToken);
+      return;
+    }
+
+    try {
+      var audio = new AudioCtor();
+      audio.crossOrigin = 'anonymous';
+      audio.preload = 'none';
+      audio.volume = clampVolume(bgmVolume, 0) / 100;
+      audio.src = RADIO_STREAM_URLS[urlIndex];
+      bgmAudioEl = audio;
+
+      var settled = false;
+      var onLive = function () {
+        if (
+          sessionToken !== bgmSessionToken ||
+          !bgmPlaying ||
+          bgmTrackId !== 'online_radio' ||
+          bgmAudioEl !== audio
+        ) {
+          return;
+        }
+        clearRadioWatchdog();
+        if (!bgmIsRadioLive || bgmRadioOfflineFallback) {
+          bgmIsRadioLive = true;
+          bgmRadioOfflineFallback = false;
+          dispatchBgmChangeEvent();
+        }
+      };
+
+      var onFail = function () {
+        if (settled) {
+          return;
+        }
+        settled = true;
+        if (
+          sessionToken !== bgmSessionToken ||
+          !bgmPlaying ||
+          bgmTrackId !== 'online_radio' ||
+          bgmAudioEl !== audio
+        ) {
+          return;
+        }
+        bgmIsRadioLive = false;
+        teardownRadioAudio();
+        if (urlIndex + 1 < RADIO_STREAM_URLS.length) {
+          tryRadioStreamAtIndex(urlIndex + 1, sessionToken);
+        } else {
+          activateRadioOfflineFallback(sessionToken);
+        }
+      };
+
+      audio._bibiListeners = { onLive: onLive, onFail: onFail };
+      if (typeof audio.addEventListener === 'function') {
+        audio.addEventListener('playing', onLive);
+        audio.addEventListener('canplay', onLive);
+        audio.addEventListener('error', onFail);
+        audio.addEventListener('stalled', onFail);
+      } else {
+        audio.onplaying = onLive;
+        audio.oncanplay = onLive;
+        audio.onerror = onFail;
+        audio.onstalled = onFail;
+      }
+
+      if (typeof audio.play === 'function') {
+        var playResult = audio.play();
+        if (playResult && typeof playResult.then === 'function') {
+          playResult.then(
+            function () {},
+            function () {
+              onFail();
+            }
+          );
+        }
+      }
+    } catch (_err) {
+      activateRadioOfflineFallback(sessionToken);
+    }
+  }
+
+  function startOnlineRadio(sessionToken) {
+    if (sessionToken !== bgmSessionToken || !bgmPlaying || !sfxEnabled || bgmTrackId !== 'online_radio') {
+      return;
+    }
+
+    var AudioCtor =
+      (typeof global.Audio === 'function' && global.Audio) ||
+      (typeof Audio === 'function' && Audio) ||
+      null;
+    var isOffline =
+      typeof global.navigator !== 'undefined' &&
+      global.navigator &&
+      global.navigator.onLine === false;
+
+    if (!AudioCtor || isOffline) {
+      activateRadioOfflineFallback(sessionToken);
+      return;
+    }
+
+    clearRadioWatchdog();
+    bgmRadioWatchdogId = setTimeout(function () {
+      bgmRadioWatchdogId = null;
+      if (
+        sessionToken === bgmSessionToken &&
+        bgmPlaying &&
+        bgmTrackId === 'online_radio' &&
+        !bgmIsRadioLive
+      ) {
+        activateRadioOfflineFallback(sessionToken);
+      }
+    }, RADIO_CONNECT_TIMEOUT_MS);
+    if (bgmRadioWatchdogId && typeof bgmRadioWatchdogId.unref === 'function') {
+      bgmRadioWatchdogId.unref();
+    }
+
+    tryRadioStreamAtIndex(0, sessionToken);
+  }
+
+  function startBgmPlayback() {
+    bgmSessionToken += 1;
+    var token = bgmSessionToken;
+    clearRadioOnly();
+    clearBgmSynthOnly();
+
+    if (!bgmPlaying || !sfxEnabled) {
+      return;
+    }
+
+    if (bgmTrackId === 'online_radio') {
+      startOnlineRadio(token);
+    } else {
+      startBgmSynth(bgmTrackId, token);
+    }
+  }
+
+  function ensureBgmPlaybackIfNeeded() {
+    if (!bgmPlaying || !sfxEnabled) {
+      return;
+    }
+    if (bgmTrackId === 'online_radio') {
+      if (bgmRadioOfflineFallback && !bgmSynthRunning) {
+        startBgmSynth('boba_beats', bgmSessionToken);
+      }
+      return;
+    }
+    if (!bgmSynthRunning || bgmActiveSynthKey !== bgmTrackId) {
+      startBgmSynth(bgmTrackId, bgmSessionToken);
+    }
+  }
+
   function unlockAudio() {
     hasUserGesture = true;
     var ctx = ensureAudioContext();
@@ -851,6 +2046,9 @@
             if (sfxEnabled && !mixerRunning) {
               startMixer();
             }
+            if (sfxEnabled && bgmPlaying) {
+              ensureBgmPlaybackIfNeeded();
+            }
             return ctx;
           })
           .catch(function () {
@@ -863,6 +2061,9 @@
 
     if (sfxEnabled && !mixerRunning) {
       startMixer();
+    }
+    if (sfxEnabled && bgmPlaying) {
+      ensureBgmPlaybackIfNeeded();
     }
     return Promise.resolve(ctx);
   }
@@ -1349,6 +2550,9 @@
       }
     } else {
       stopMixer();
+      bgmPlaying = false;
+      stopBgmPlayback();
+      dispatchBgmChangeEvent();
     }
 
     dispatchSfxChangeEvent(sfxEnabled);
@@ -1425,8 +2629,127 @@
   }
 
   /**
+   * Sets the active BGM track and optionally starts playback immediately.
+   * @param {string} trackId
+   * @param {boolean} [autoPlay=true]
+   * @returns {{ playing: boolean, trackId: string, trackTitle: string, volume: number, isRadioLive: boolean }}
+   */
+  function setBgmTrack(trackId, autoPlay) {
+    var cfg = getBgmTrackConfig(trackId);
+    if (!cfg) {
+      return getBgmState();
+    }
+
+    var shouldPlay = autoPlay === undefined ? true : Boolean(autoPlay);
+    bgmTrackId = cfg.id;
+    bgmIsRadioLive = false;
+    bgmRadioOfflineFallback = false;
+    saveBgmState();
+
+    if (shouldPlay) {
+      hasUserGesture = true;
+      bgmPlaying = false;
+      clearRadioOnly();
+      clearBgmSynthOnly();
+
+      if (!sfxEnabled) {
+        setSfxEnabled(true);
+      } else {
+        unlockAudio();
+      }
+
+      bgmPlaying = true;
+      suppressBgmDispatch = true;
+      try {
+        startBgmPlayback();
+      } finally {
+        suppressBgmDispatch = false;
+      }
+    } else {
+      bgmPlaying = false;
+      stopBgmPlayback();
+    }
+
+    dispatchBgmChangeEvent();
+    return getBgmState();
+  }
+
+  /**
+   * Toggles BGM playback on or off cleanly.
+   * @returns {{ playing: boolean, trackId: string, trackTitle: string, volume: number, isRadioLive: boolean }}
+   */
+  function toggleBgm() {
+    hasUserGesture = true;
+    if (!bgmPlaying) {
+      clearRadioOnly();
+      clearBgmSynthOnly();
+
+      if (!sfxEnabled) {
+        setSfxEnabled(true);
+      } else {
+        unlockAudio();
+      }
+
+      bgmPlaying = true;
+      suppressBgmDispatch = true;
+      try {
+        startBgmPlayback();
+      } finally {
+        suppressBgmDispatch = false;
+      }
+    } else {
+      bgmPlaying = false;
+      stopBgmPlayback();
+    }
+
+    dispatchBgmChangeEvent();
+    return getBgmState();
+  }
+
+  /**
+   * Cycles to the next BGM track and starts playing it.
+   * @returns {{ playing: boolean, trackId: string, trackTitle: string, volume: number, isRadioLive: boolean }}
+   */
+  function nextBgmTrack() {
+    var idx = getBgmTrackIndex(bgmTrackId);
+    var nextIdx = (idx === -1 ? 0 : idx + 1) % BGM_TRACKS.length;
+    return setBgmTrack(BGM_TRACKS[nextIdx].id, true);
+  }
+
+  /**
+   * Cycles to the previous BGM track and starts playing it.
+   * @returns {{ playing: boolean, trackId: string, trackTitle: string, volume: number, isRadioLive: boolean }}
+   */
+  function prevBgmTrack() {
+    var idx = getBgmTrackIndex(bgmTrackId);
+    var prevIdx = ((idx === -1 ? 0 : idx) - 1 + BGM_TRACKS.length) % BGM_TRACKS.length;
+    return setBgmTrack(BGM_TRACKS[prevIdx].id, true);
+  }
+
+  /**
+   * Sets BGM volume (0..100), persists to localStorage, auto-enables SFX when > 0,
+   * updates live bgmGain and <audio> element volume smoothly, and dispatches `bibi:bgm-change`.
+   * @param {number} volume
+   * @returns {{ playing: boolean, trackId: string, trackTitle: string, volume: number, isRadioLive: boolean }}
+   */
+  function setBgmVolume(volume) {
+    var clamped = clampVolume(volume, bgmVolume);
+    bgmVolume = clamped;
+    saveBgmState();
+
+    if (clamped > 0 && !sfxEnabled) {
+      setSfxEnabled(true);
+    }
+    updateBgmVolumeLive(false);
+
+    dispatchBgmChangeEvent();
+    return getBgmState();
+  }
+
+  /**
    * Applies a named Lo-Fi soundscape preset ('study' | 'rainy' | 'nap' | 'reset'),
-   * persists volumes, enables SFX for active listening presets, and updates audio nodes.
+   * persists volumes, enables SFX for active listening presets, updates audio nodes,
+   * and coordinates BGM track & volume presets.
    * @param {'study'|'rainy'|'nap'|'reset'} preset
    * @returns {{ rain: number, campfire: number, synth: number, purr: number }}
    */
@@ -1457,6 +2780,16 @@
           updateMixerGains(false);
         }
       }
+    }
+
+    var bgmPreset = BGM_MIXER_PRESETS[key];
+    if (bgmPreset) {
+      setBgmVolume(bgmPreset.volume);
+      setBgmTrack(bgmPreset.trackId, true);
+    } else if (key === 'reset' && bgmPlaying) {
+      bgmPlaying = false;
+      stopBgmPlayback();
+      dispatchBgmChangeEvent();
     }
 
     return getMixerVolumes();
@@ -1752,6 +3085,12 @@
     setMixerChannel: setMixerChannel,
     getMixerVolumes: getMixerVolumes,
     applyMixerPreset: applyMixerPreset,
+    getBgmState: getBgmState,
+    setBgmTrack: setBgmTrack,
+    toggleBgm: toggleBgm,
+    nextBgmTrack: nextBgmTrack,
+    prevBgmTrack: prevBgmTrack,
+    setBgmVolume: setBgmVolume,
     startListening: startListening,
     stopListening: stopListening,
     speak: speak,

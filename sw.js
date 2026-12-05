@@ -2,7 +2,7 @@
    BiBi AI Companion — Service Worker (App Shell Cache)
    ========================================================================== */
 
-const CACHE_NAME = 'bibi-ai-shell-v4';
+const CACHE_NAME = 'bibi-ai-shell-v5';
 
 const SHELL_ASSETS = [
   './',

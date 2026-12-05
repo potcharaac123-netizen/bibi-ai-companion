@@ -80,10 +80,10 @@
 
   const MIXER_CHANNELS = ['rain', 'campfire', 'synth', 'purr'];
   const FALLBACK_MIXER_PRESETS = {
-    study: { rain: 20, campfire: 15, synth: 55, purr: 15 },
-    rainy: { rain: 75, campfire: 30, synth: 25, purr: 20 },
-    nap: { rain: 15, campfire: 40, synth: 15, purr: 65 },
-    reset: { rain: 0, campfire: 0, synth: 0, purr: 0 }
+    study: { rain: 35, campfire: 20, synth: 55, purr: 0 },
+    rainy: { rain: 75, campfire: 45, synth: 25, purr: 20 },
+    nap: { rain: 40, campfire: 30, synth: 0, purr: 65 },
+    reset: { rain: 20, campfire: 0, synth: 25, purr: 0 }
   };
 
   const PET_DEFAULT_STATE = {
@@ -240,6 +240,14 @@
   let mixerSliders = {};
   let mixerValueEls = {};
   let mixerPresetBtns = {};
+  let bgmBtnPrev = null;
+  let bgmBtnToggle = null;
+  let bgmBtnNext = null;
+  let bgmTrackTitleEl = null;
+  let bgmSlider = null;
+  let bgmValEl = null;
+  let bgmTrackButtons = [];
+  let bgmListenerBound = false;
 
   // Pet DOM
   let petBarEnergy = null;
@@ -456,6 +464,17 @@
       nap: getEl('mixer-preset-nap'),
       reset: getEl('mixer-preset-reset')
     };
+
+    // BGM player elements
+    bgmBtnPrev = getEl('bgm-btn-prev');
+    bgmBtnToggle = getEl('bgm-btn-toggle');
+    bgmBtnNext = getEl('bgm-btn-next');
+    bgmTrackTitleEl = getEl('bgm-track-title');
+    bgmSlider = getEl('mixer-bgm');
+    bgmValEl = getEl('mixer-val-bgm');
+    bgmTrackButtons = ['boba', 'starlight', 'jazz', 'rpg', 'radio']
+      .map((key) => getEl(`bgm-track-${key}`))
+      .filter(Boolean);
 
     // Pet Care elements
     petBarEnergy = getEl('pet-bar-energy');
@@ -1315,6 +1334,91 @@
         });
       }
     });
+
+    bindBgmPlayer();
+  }
+
+  // --- BGM Music Player (inside Sound Mixer) ---
+
+  function renderBgmUI(state) {
+    const s = state && typeof state === 'object' ? state : callVoice('getBgmState');
+    if (!s || typeof s !== 'object') {
+      return;
+    }
+    const playing = Boolean(s.playing);
+    if (bgmBtnToggle) {
+      bgmBtnToggle.textContent = playing ? '❚❚ PAUSE' : '▶ PLAY';
+      bgmBtnToggle.setAttribute('aria-pressed', String(playing));
+      bgmBtnToggle.classList.toggle('active', playing);
+    }
+    if (bgmTrackTitleEl && s.trackTitle) {
+      let title = s.trackTitle;
+      if (s.trackId === 'online_radio' && playing) {
+        if (s.isRadioLive) { title += ' • LIVE'; }
+      }
+      bgmTrackTitleEl.textContent = title;
+    }
+    const vol = clamp(Math.round(Number(s.volume) || 0), 0, 100);
+    if (bgmSlider && !(typeof document !== 'undefined' && document.activeElement === bgmSlider)) {
+      bgmSlider.value = String(vol);
+    }
+    if (bgmValEl) {
+      bgmValEl.textContent = `${vol}%`;
+    }
+    bgmTrackButtons.forEach((btn) => {
+      const isMatch = btn.getAttribute('data-bgm-track') === s.trackId;
+      btn.classList.toggle('active', isMatch);
+      btn.setAttribute('aria-pressed', String(isMatch));
+    });
+    if (mascotContainer && mascotContainer.classList) {
+      mascotContainer.classList.toggle('bgm-playing', playing);
+    }
+  }
+
+  function bindBgmPlayer() {
+    if (bgmBtnToggle) {
+      bgmBtnToggle.addEventListener('click', () => {
+        unlockVoiceOnInteraction();
+        renderBgmUI(callVoice('toggleBgm'));
+      });
+    }
+    if (bgmBtnPrev) {
+      bgmBtnPrev.addEventListener('click', () => {
+        unlockVoiceOnInteraction();
+        renderBgmUI(callVoice('prevBgmTrack'));
+      });
+    }
+    if (bgmBtnNext) {
+      bgmBtnNext.addEventListener('click', () => {
+        unlockVoiceOnInteraction();
+        renderBgmUI(callVoice('nextBgmTrack'));
+      });
+    }
+    bgmTrackButtons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        unlockVoiceOnInteraction();
+        const trackId = btn.getAttribute('data-bgm-track');
+        if (trackId) {
+          renderBgmUI(callVoice('setBgmTrack', trackId, true));
+        }
+      });
+    });
+    if (bgmSlider) {
+      bgmSlider.addEventListener('input', () => {
+        const vol = clamp(Math.round(Number(bgmSlider.value) || 0), 0, 100);
+        if (bgmValEl) {
+          bgmValEl.textContent = `${vol}%`;
+        }
+        callVoice('setBgmVolume', vol);
+      });
+    }
+    if (!bgmListenerBound && typeof global.addEventListener === 'function') {
+      bgmListenerBound = true;
+      global.addEventListener('bibi:bgm-change', (evt) => {
+        renderBgmUI(evt && evt.detail);
+      });
+    }
+    renderBgmUI();
   }
 
   // --- Module 5: Pet Care & Daily Fortune ---
