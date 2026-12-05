@@ -35,6 +35,7 @@
   let btnSendText = null;
   let btnTalk = null;
   let btnSfx = null;
+  let btnTheme = null;
   let btnSetup = null;
   let setupModal = null;
   let inputProxyUrl = null;
@@ -47,6 +48,8 @@
   let btnTestAuto = null;
   let btnTestRain = null;
   let btnTestSleep = null;
+  let btnThemeBlackcat = null;
+  let btnThemePixel16 = null;
 
   function queryElements() {
     appContainer = doc.getElementById('app-container');
@@ -58,6 +61,7 @@
     btnSendText = doc.getElementById('btn-send-text');
     btnTalk = doc.getElementById('btn-talk');
     btnSfx = doc.getElementById('btn-sfx');
+    btnTheme = doc.getElementById('btn-theme');
     btnSetup = doc.getElementById('btn-setup');
     setupModal = doc.getElementById('setup-modal');
     inputProxyUrl = doc.getElementById('input-proxy-url');
@@ -70,6 +74,8 @@
     btnTestAuto = doc.getElementById('btn-test-auto');
     btnTestRain = doc.getElementById('btn-test-rain');
     btnTestSleep = doc.getElementById('btn-test-sleep');
+    btnThemeBlackcat = doc.getElementById('btn-theme-blackcat');
+    btnThemePixel16 = doc.getElementById('btn-theme-pixel16');
   }
 
   function registerServiceWorker() {
@@ -207,6 +213,125 @@
         });
       }
     }
+  }
+
+  function getCurrentUiTheme() {
+    const widgets = global.Widgets;
+    if (widgets && typeof widgets.getUiTheme === 'function') {
+      try {
+        const current = widgets.getUiTheme();
+        return current === 'pixel16' ? 'pixel16' : 'blackcat';
+      } catch (_) {
+        return 'blackcat';
+      }
+    }
+    if (appContainer && appContainer.classList && appContainer.classList.contains('ui-theme-pixel16')) {
+      return 'pixel16';
+    }
+    return 'blackcat';
+  }
+
+  function safePlayMenuSelect() {
+    const voice = global.VoiceSystem;
+    if (!voice) {
+      return;
+    }
+    try {
+      if (typeof voice.playMenuSelect === 'function') {
+        voice.playMenuSelect();
+      } else if (typeof voice.playBlip === 'function') {
+        voice.playBlip();
+      }
+    } catch (_) {
+      // Ignore audio playback errors
+    }
+  }
+
+  function syncUiThemeControls(theme) {
+    const activeTheme = typeof theme === 'string'
+      ? (theme.toLowerCase().trim() === 'pixel16' ? 'pixel16' : 'blackcat')
+      : getCurrentUiTheme();
+    const isBlackcat = activeTheme === 'blackcat';
+
+    if (btnTheme) {
+      const iconText = isBlackcat ? '🐱' : '👾';
+      const labelText = isBlackcat ? 'HD CAT' : '16-BIT';
+      const titleText = isBlackcat
+        ? 'Theme: Black Cat HD (Click for 16-Bit)'
+        : 'Theme: 16-Bit RPG (Click for Black Cat HD)';
+
+      btnTheme.classList.toggle('theme-blackcat', isBlackcat);
+      btnTheme.classList.toggle('theme-pixel16', !isBlackcat);
+      btnTheme.title = titleText;
+      if (typeof btnTheme.setAttribute === 'function') {
+        btnTheme.setAttribute('aria-pressed', String(isBlackcat));
+        btnTheme.setAttribute('title', titleText);
+      }
+
+      const iconEl = typeof btnTheme.querySelector === 'function'
+        ? btnTheme.querySelector('[data-theme-icon], .theme-icon, .btn-icon')
+        : null;
+      const labelEl = typeof btnTheme.querySelector === 'function'
+        ? btnTheme.querySelector('[data-theme-label], .theme-label, .btn-label')
+        : null;
+
+      if (iconEl) {
+        const hasSvg = typeof iconEl.querySelector === 'function' && Boolean(iconEl.querySelector('svg'));
+        if (!hasSvg) {
+          iconEl.textContent = iconText;
+        }
+      }
+      if (labelEl) {
+        labelEl.textContent = labelText;
+      }
+
+      if (!iconEl && !labelEl) {
+        if (!btnTheme.children || btnTheme.children.length === 0) {
+          btnTheme.textContent = `${iconText} ${labelText}`;
+        } else if (typeof btnTheme.querySelectorAll === 'function') {
+          const spans = btnTheme.querySelectorAll('span');
+          if (spans.length >= 2) {
+            const hasSvg0 = typeof spans[0].querySelector === 'function' && Boolean(spans[0].querySelector('svg'));
+            if (!hasSvg0) {
+              spans[0].textContent = iconText;
+            }
+            spans[1].textContent = labelText;
+          } else if (spans.length === 1) {
+            spans[0].textContent = `${iconText} ${labelText}`;
+          }
+        }
+      }
+    }
+
+    if (btnThemeBlackcat) {
+      btnThemeBlackcat.classList.toggle('active', isBlackcat);
+      if (typeof btnThemeBlackcat.setAttribute === 'function') {
+        btnThemeBlackcat.setAttribute('aria-pressed', String(isBlackcat));
+      }
+    }
+
+    if (btnThemePixel16) {
+      btnThemePixel16.classList.toggle('active', !isBlackcat);
+      if (typeof btnThemePixel16.setAttribute === 'function') {
+        btnThemePixel16.setAttribute('aria-pressed', String(!isBlackcat));
+      }
+    }
+  }
+
+  function handleThemeToggle() {
+    unlockHardwareAndAudio();
+    resetIdleTimer();
+
+    let nextTheme = getCurrentUiTheme() === 'blackcat' ? 'pixel16' : 'blackcat';
+    const widgets = global.Widgets;
+    if (widgets && typeof widgets.toggleUiTheme === 'function') {
+      nextTheme = widgets.toggleUiTheme();
+    } else if (widgets && typeof widgets.setUiTheme === 'function') {
+      nextTheme = widgets.setUiTheme(nextTheme);
+    }
+
+    safePlayMenuSelect();
+    syncUiThemeControls(nextTheme);
   }
 
   function cancelTypewriter() {
@@ -830,6 +955,8 @@
       btnTestRain.classList.toggle('active', raining);
       btnTestRain.setAttribute('aria-pressed', String(raining));
     }
+
+    syncUiThemeControls();
   }
 
   function openSetupModal() {
@@ -996,6 +1123,25 @@
         }, 50);
       });
     }
+
+    const bindUiThemeButton = (btn, themeName) => {
+      if (!btn) {
+        return;
+      }
+      btn.addEventListener('click', () => {
+        unlockHardwareAndAudio();
+        resetIdleTimer();
+        let nextTheme = themeName;
+        if (global.Widgets && typeof global.Widgets.setUiTheme === 'function') {
+          nextTheme = global.Widgets.setUiTheme(themeName);
+        }
+        safePlayMenuSelect();
+        syncUiThemeControls(nextTheme);
+      });
+    };
+
+    bindUiThemeButton(btnThemeBlackcat, 'blackcat');
+    bindUiThemeButton(btnThemePixel16, 'pixel16');
   }
 
   function showWelcomeGreeting() {
@@ -1018,6 +1164,9 @@
   function initSubsystems() {
     const widgets = global.Widgets;
     if (widgets) {
+      if (typeof widgets.initUiTheme === 'function') {
+        try { widgets.initUiTheme(); } catch (err) { console.warn('[BiBi] initUiTheme error:', err); }
+      }
       if (typeof widgets.initClock === 'function') {
         try { widgets.initClock(); } catch (err) { console.warn('[BiBi] initClock error:', err); }
       }
@@ -1042,12 +1191,25 @@
     }
 
     updateSfxButtonUI(getSfxEnabled());
-    global.addEventListener('bibi:sfx-change', (e) => {
-      const enabled = e && e.detail && typeof e.detail.enabled === 'boolean'
-        ? e.detail.enabled
-        : getSfxEnabled();
-      updateSfxButtonUI(Boolean(enabled));
-    });
+    if (typeof global.addEventListener === 'function') {
+      global.addEventListener('bibi:sfx-change', (e) => {
+        const enabled = e && e.detail && typeof e.detail.enabled === 'boolean'
+          ? e.detail.enabled
+          : getSfxEnabled();
+        updateSfxButtonUI(Boolean(enabled));
+      });
+    }
+
+    syncUiThemeControls(getCurrentUiTheme());
+    if (typeof global.addEventListener === 'function') {
+      global.addEventListener('bibi:ui-theme-change', (e) => {
+        const nextTheme = e && e.detail && typeof e.detail.theme === 'string'
+          ? e.detail.theme
+          : getCurrentUiTheme();
+        syncUiThemeControls(nextTheme);
+      });
+    }
+
     setMascotState('idle');
     setTalkButtonState('idle');
 
@@ -1065,6 +1227,10 @@
 
     if (btnSfx) {
       btnSfx.addEventListener('click', handleSfxToggle);
+    }
+
+    if (btnTheme) {
+      btnTheme.addEventListener('click', handleThemeToggle);
     }
 
     if (mascotContainer) {

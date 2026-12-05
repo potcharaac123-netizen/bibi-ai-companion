@@ -18,19 +18,19 @@
     href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' shape-rendering='crispEdges'%3E%3Crect width='32' height='32' rx='6' fill='%230D0B14'/%3E%3Crect x='15' y='2' width='2' height='2' fill='%2373DACA'/%3E%3Crect x='15' y='4' width='2' height='3' fill='%239aa5ce'/%3E%3Crect x='7' y='7' width='18' height='16' fill='%23141e46'/%3E%3Crect x='9' y='8' width='3' height='4' fill='%23F0EAD6'/%3E%3Crect x='20' y='8' width='3' height='4' fill='%23F0EAD6'/%3E%3Crect x='9' y='11' width='14' height='10' fill='%23F0EAD6'/%3E%3Crect x='10' y='12' width='12' height='8' fill='%230D0B14'/%3E%3Crect x='12' y='14' width='2' height='3' fill='%2373DACA'/%3E%3Crect x='18' y='14' width='2' height='3' fill='%2373DACA'/%3E%3Crect x='15' y='17' width='2' height='1' fill='%23FF9E64'/%3E%3Crect x='11' y='22' width='10' height='7' fill='%23F0EAD6'/%3E%3Crect x='14' y='24' width='4' height='3' fill='%23FF9E64'/%3E%3C/svg%3E"
   />
 
-  <!-- Google Fonts: Press Start 2P (Pixel Numbers & RPG Tags), Noto Sans Thai (Readable Thai), VT323 (Retro Accent) -->
+  <!-- Google Fonts: Press Start 2P (Pixel Numbers & RPG Tags), Noto Sans Thai & Nunito (Cozy Rounded UI), VT323 (Retro Accent) -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
-    href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;700&family=Press+Start+2P&family=VT323&display=swap"
+    href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700&family=Nunito:wght@600;700;800&family=Press+Start+2P&family=VT323&display=swap"
     rel="stylesheet"
   />
 
   <link rel="stylesheet" href="css/pixel-ui.css" />
 </head>
 <body>
-  <!-- Main App Container: handles OLED Pixel-Shift (@keyframes oledShift) & Idle Dimming (.oled-sleep) -->
-  <div id="app-container">
+  <!-- Main App Container: handles Visual Theme, OLED Pixel-Shift (@keyframes oledShift) & Idle Dimming (.oled-sleep) -->
+  <div id="app-container" class="ui-theme-blackcat">
 
     <!-- Cozy Space Cabin Backdrop & Dynamic Window Scene -->
     <div id="scene-bg" class="theme-night" aria-hidden="true">
@@ -310,6 +310,17 @@
         </div>
 
         <div class="hud-actions">
+          <button
+            id="btn-theme"
+            type="button"
+            class="pixel-btn pixel-btn-sm"
+            aria-pressed="true"
+            title="Switch Visual Theme (Black Cat HD / 16-Bit Pixel)"
+          >
+            <span class="btn-icon" aria-hidden="true">🐱</span>
+            <span class="btn-label">HD CAT</span>
+          </button>
+
           <button
             id="btn-sfx"
             type="button"
@@ -976,6 +987,914 @@
               </g>
             </g>
           </svg>
+
+          <!--
+            =====================================================================
+            HIGH-DETAIL VECTOR MASCOT: BLACK CAT HD (KAWAII COZY EDITION)
+            Canvas: 240x240 smooth geometricPrecision Bezier SVG
+            =====================================================================
+          -->
+          <svg
+            id="mascot-hd-svg"
+            viewBox="0 0 240 240"
+            width="128"
+            height="128"
+            shape-rendering="geometricPrecision"
+            xmlns="http://www.w3.org/2000/svg"
+            aria-hidden="true"
+          >
+            <defs>
+              <!-- Crisp white die-cut sticker halo & soft drop shadow -->
+              <filter id="hd-sticker-halo" x="-16%" y="-16%" width="132%" height="132%" color-interpolation-filters="sRGB">
+                <feComponentTransfer in="SourceAlpha" result="SOLID_ALPHA">
+                  <feFuncA type="discrete" tableValues="0 0 0 1 1" />
+                </feComponentTransfer>
+                <feMorphology in="SOLID_ALPHA" operator="dilate" radius="4.2" result="HALO_MASK" />
+                <feFlood flood-color="#f7f9fc" flood-opacity="0.96" result="HALO_COLOR" />
+                <feComposite in="HALO_COLOR" in2="HALO_MASK" operator="in" result="WHITE_HALO" />
+                <feDropShadow in="WHITE_HALO" dx="0" dy="3" stdDeviation="3" flood-color="#05030a" flood-opacity="0.58" result="HALO_SHADOW" />
+                <feMerge>
+                  <feMergeNode in="HALO_SHADOW" />
+                  <feMergeNode in="SourceGraphic" />
+                </feMerge>
+              </filter>
+
+              <linearGradient id="hd-fur-grad" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stop-color="#35353e" />
+                <stop offset="55%" stop-color="#28282e" />
+                <stop offset="100%" stop-color="#1e1e24" />
+              </linearGradient>
+
+              <linearGradient id="hd-ear-pink" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stop-color="#f79e93" />
+                <stop offset="100%" stop-color="#ef8478" />
+              </linearGradient>
+
+              <linearGradient id="hd-mint-ring" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stop-color="#9ceaa0" />
+                <stop offset="55%" stop-color="#82d687" />
+                <stop offset="100%" stop-color="#68c16e" />
+              </linearGradient>
+
+              <radialGradient id="hd-galaxy-iris" cx="44%" cy="38%" r="62%">
+                <stop offset="0%" stop-color="#582999" />
+                <stop offset="60%" stop-color="#34175e" />
+                <stop offset="100%" stop-color="#1b0a33" />
+              </radialGradient>
+
+              <linearGradient id="hd-heart-grad" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stop-color="#ff7484" />
+                <stop offset="55%" stop-color="#e94b5a" />
+                <stop offset="100%" stop-color="#c63140" />
+              </linearGradient>
+
+              <radialGradient id="hd-phone-glow" cx="50%" cy="54%" r="50%">
+                <stop offset="0%" stop-color="#82d687" stop-opacity="0.46" />
+                <stop offset="55%" stop-color="#73DACA" stop-opacity="0.22" />
+                <stop offset="100%" stop-color="#73DACA" stop-opacity="0" />
+              </radialGradient>
+
+              <linearGradient id="hd-phone-body" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stop-color="#8a94ad" />
+                <stop offset="55%" stop-color="#6c758f" />
+                <stop offset="100%" stop-color="#505870" />
+              </linearGradient>
+
+              <linearGradient id="hd-boba-tea" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stop-color="#eed2af" />
+                <stop offset="55%" stop-color="#dfae7f" />
+                <stop offset="100%" stop-color="#c98f5c" />
+              </linearGradient>
+
+              <linearGradient id="hd-boba-cup" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stop-color="#e8f8ff" stop-opacity="0.56" />
+                <stop offset="100%" stop-color="#b4dcf0" stop-opacity="0.38" />
+              </linearGradient>
+
+              <radialGradient id="hd-orb-grad" cx="38%" cy="34%" r="65%">
+                <stop offset="0%" stop-color="#ffffff" />
+                <stop offset="32%" stop-color="#9be8a0" />
+                <stop offset="70%" stop-color="#bb9af7" />
+                <stop offset="100%" stop-color="#34175e" />
+              </radialGradient>
+
+              <linearGradient id="hd-cushion-grad" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stop-color="#faf5ff" />
+                <stop offset="55%" stop-color="#dfd2f7" />
+                <stop offset="100%" stop-color="#a58ed4" />
+              </linearGradient>
+
+              <linearGradient id="hd-scouter-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#82d687" stop-opacity="0.44" />
+                <stop offset="100%" stop-color="#bb9af7" stop-opacity="0.36" />
+              </linearGradient>
+
+              <linearGradient id="hd-scouter-alert-lens" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#f7768e" stop-opacity="0.52" />
+                <stop offset="100%" stop-color="#ff9e64" stop-opacity="0.42" />
+              </linearGradient>
+            </defs>
+
+            <g id="hd-sticker-layer" filter="url(#hd-sticker-halo)">
+              <!-- BACK PROP: Soft Pastel Lavender/Cream Cloud Cushion (.pose-zen) -->
+              <g id="hd-prop-zen-cushion">
+                <path
+                  d="M40 210 C34 196, 52 184, 72 190 C84 180, 108 180, 118 186 C132 179, 156 182, 166 192 C186 186, 200 198, 194 212 C192 222, 174 226, 152 225 C132 228, 98 228, 78 225 C56 226, 42 220, 40 210 Z"
+                  fill="url(#hd-cushion-grad)"
+                  stroke="#141418"
+                  stroke-width="4.5"
+                  stroke-linejoin="round"
+                />
+                <path
+                  d="M56 202 C68 194, 86 195, 96 199 M134 198 C146 194, 164 195, 174 202"
+                  fill="none"
+                  stroke="#ffffff"
+                  stroke-width="3"
+                  stroke-linecap="round"
+                  opacity="0.72"
+                />
+                <circle cx="114" cy="218" r="3" fill="#ef8478" opacity="0.88" />
+              </g>
+
+              <!-- S-Curved Swaying Tail -->
+              <g id="hd-tail">
+                <path
+                  d="M148 205 C172 206, 186 194, 184 174 C182 158, 180 144, 194 140 C204 138, 210 148, 202 156 C195 162, 197 174, 198 184 C199 205, 180 218, 148 217 Z"
+                  fill="url(#hd-fur-grad)"
+                  stroke="#141418"
+                  stroke-width="4.8"
+                  stroke-linejoin="round"
+                  stroke-linecap="round"
+                />
+                <path
+                  d="M193 144 C198 144, 201 148, 198 152"
+                  fill="none"
+                  stroke="#464654"
+                  stroke-width="2.5"
+                  stroke-linecap="round"
+                />
+              </g>
+
+              <!-- Chibi Sitting Body, Hind Toe-Beans & Resting Paws -->
+              <g id="hd-body">
+                <path
+                  d="M78 148 C68 164, 62 186, 66 204 C70 216, 86 218, 114 218 C142 218, 158 216, 162 204 C166 186, 160 164, 150 148 Z"
+                  fill="url(#hd-fur-grad)"
+                  stroke="#141418"
+                  stroke-width="4.8"
+                  stroke-linejoin="round"
+                />
+                <path
+                  d="M72 182 C70 192, 72 202, 78 206 M156 182 C158 192, 156 202, 150 206"
+                  fill="none"
+                  stroke="#3d3d4a"
+                  stroke-width="2.6"
+                  stroke-linecap="round"
+                />
+
+                <!-- Sitting Hind Paws with Coral-Pink Toe-Beans -->
+                <g class="hd-hind-paws">
+                  <ellipse
+                    cx="72"
+                    cy="206"
+                    rx="15"
+                    ry="11"
+                    transform="rotate(-14 72 206)"
+                    fill="#28282e"
+                    stroke="#141418"
+                    stroke-width="4.2"
+                  />
+                  <ellipse cx="73" cy="208" rx="6" ry="4.5" transform="rotate(-14 73 208)" fill="#ef8478" />
+                  <circle cx="65" cy="201" r="2.2" fill="#ef8478" />
+                  <circle cx="71" cy="199" r="2.2" fill="#ef8478" />
+                  <circle cx="77" cy="200" r="2.2" fill="#ef8478" />
+
+                  <ellipse
+                    cx="156"
+                    cy="206"
+                    rx="15"
+                    ry="11"
+                    transform="rotate(14 156 206)"
+                    fill="#28282e"
+                    stroke="#141418"
+                    stroke-width="4.2"
+                  />
+                  <ellipse cx="155" cy="208" rx="6" ry="4.5" transform="rotate(14 155 208)" fill="#ef8478" />
+                  <circle cx="151" cy="200" r="2.2" fill="#ef8478" />
+                  <circle cx="157" cy="199" r="2.2" fill="#ef8478" />
+                  <circle cx="163" cy="201" r="2.2" fill="#ef8478" />
+                </g>
+
+                <!-- Resting Front Paws (hidden when pose props hold items or clasp paws) -->
+                <g class="hd-paws-rest">
+                  <path
+                    d="M90 166 C87 182, 87 204, 88 214 C91 218, 102 218, 105 213 C106 204, 105 184, 102 168"
+                    fill="#28282e"
+                    stroke="#141418"
+                    stroke-width="4.2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  />
+                  <path d="M93 211 L93 216 M99 211 L99 216" stroke="#141418" stroke-width="2.2" stroke-linecap="round" />
+
+                  <path
+                    d="M138 166 C141 182, 141 204, 140 214 C137 218, 126 218, 123 213 C122 204, 123 184, 126 168"
+                    fill="#28282e"
+                    stroke="#141418"
+                    stroke-width="4.2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  />
+                  <path d="M129 211 L129 216 M135 211 L135 216" stroke="#141418" stroke-width="2.2" stroke-linecap="round" />
+                </g>
+              </g>
+
+              <!-- Cat Head, Ears, Whiskers, Cheeks, Nose, Eyes & Mouth -->
+              <g id="hd-head">
+                <g id="hd-ear-left">
+                  <path
+                    d="M51 94 C44 68, 43 42, 48 33 C52 27, 66 36, 86 58 Z"
+                    fill="#28282e"
+                    stroke="#141418"
+                    stroke-width="4.8"
+                    stroke-linejoin="round"
+                  />
+                  <path
+                    d="M56 84 C52 65, 52 47, 54 41 C60 43, 70 50, 78 59 L74 63 L68 62 L73 66 L64 77 Z"
+                    fill="url(#hd-ear-pink)"
+                    stroke="#141418"
+                    stroke-width="2.4"
+                    stroke-linejoin="round"
+                  />
+                </g>
+
+                <g id="hd-ear-right">
+                  <path
+                    d="M177 94 C184 68, 185 42, 180 33 C176 27, 162 36, 142 58 Z"
+                    fill="#28282e"
+                    stroke="#141418"
+                    stroke-width="4.8"
+                    stroke-linejoin="round"
+                  />
+                  <path
+                    d="M172 84 C176 65, 176 47, 174 41 C168 43, 158 50, 150 59 L154 63 L160 62 L155 66 L164 77 Z"
+                    fill="url(#hd-ear-pink)"
+                    stroke="#141418"
+                    stroke-width="2.4"
+                    stroke-linejoin="round"
+                  />
+                </g>
+
+                <!-- Round Chibi Cat Head -->
+                <path
+                  d="M114 53 C153 53, 181 74, 181 105 C181 135, 152 155, 114 155 C76 155, 47 135, 47 105 C47 74, 75 53, 114 53 Z"
+                  fill="url(#hd-fur-grad)"
+                  stroke="#141418"
+                  stroke-width="5"
+                  stroke-linejoin="round"
+                />
+                <path
+                  d="M84 62 C102 57, 126 57, 144 62"
+                  fill="none"
+                  stroke="#444452"
+                  stroke-width="3"
+                  stroke-linecap="round"
+                  opacity="0.65"
+                />
+
+                <!-- 6 Crisp Black Whiskers -->
+                <g class="hd-whiskers" stroke="#141418" stroke-width="3.2" stroke-linecap="round" fill="none">
+                  <path d="M54 114 Q36 111 22 113" />
+                  <path d="M52 123 Q34 123 19 127" />
+                  <path d="M56 131 Q39 135 25 142" />
+                  <path d="M174 114 Q192 111 206 113" />
+                  <path d="M176 123 Q194 123 209 127" />
+                  <path d="M172 131 Q189 135 203 142" />
+                </g>
+
+                <!-- Soft Coral Cheek Ovals -->
+                <ellipse cx="67" cy="126" rx="9" ry="5" fill="#ef8478" opacity="0.92" />
+                <ellipse cx="161" cy="126" rx="9" ry="5" fill="#ef8478" opacity="0.92" />
+
+                <!-- Coral-Pink Triangle Nose -->
+                <path
+                  d="M108 119 C108 117.5, 120 117.5, 120 119 C120 121.5, 116 125, 114 125 C112 125, 108 121.5, 108 119 Z"
+                  fill="#ef8478"
+                  stroke="#141418"
+                  stroke-width="2"
+                  stroke-linejoin="round"
+                />
+
+                <!-- Eye Expressions -->
+                <g id="hd-eyes">
+                  <!-- Luminous Mint Ring + Deep Purple Cosmic Galaxy Eyes -->
+                  <g class="hd-eye-starry">
+                    <!-- Left Eye -->
+                    <circle cx="84" cy="102" r="21" fill="#141418" />
+                    <circle cx="84" cy="102" r="18.8" fill="url(#hd-mint-ring)" />
+                    <circle cx="84" cy="102" r="14.2" fill="#141418" />
+                    <circle cx="84" cy="102" r="12.8" fill="url(#hd-galaxy-iris)" />
+                    <circle cx="76" cy="105" r="1.4" fill="#b892ff" opacity="0.85" />
+                    <circle cx="90" cy="96" r="1.1" fill="#82d687" opacity="0.75" />
+                    <circle cx="78.8" cy="96.2" r="4.3" fill="#ffffff" />
+                    <circle cx="88.5" cy="95.2" r="1.6" fill="#ffffff" />
+                    <circle cx="79.5" cy="108.2" r="1.3" fill="#ffffff" opacity="0.9" />
+                    <path
+                      d="M88.5 100.8 Q89.5 105.5 94.2 106.5 Q89.5 107.5 88.5 112.2 Q87.5 107.5 82.8 106.5 Q87.5 105.5 88.5 100.8 Z"
+                      fill="#f5e960"
+                    />
+
+                    <!-- Right Eye -->
+                    <circle cx="144" cy="102" r="21" fill="#141418" />
+                    <circle cx="144" cy="102" r="18.8" fill="url(#hd-mint-ring)" />
+                    <circle cx="144" cy="102" r="14.2" fill="#141418" />
+                    <circle cx="144" cy="102" r="12.8" fill="url(#hd-galaxy-iris)" />
+                    <circle cx="136" cy="105" r="1.4" fill="#b892ff" opacity="0.85" />
+                    <circle cx="150" cy="96" r="1.1" fill="#82d687" opacity="0.75" />
+                    <circle cx="138.8" cy="96.2" r="4.3" fill="#ffffff" />
+                    <circle cx="148.5" cy="95.2" r="1.6" fill="#ffffff" />
+                    <circle cx="139.5" cy="108.2" r="1.3" fill="#ffffff" opacity="0.9" />
+                    <path
+                      d="M148.5 100.8 Q149.5 105.5 154.2 106.5 Q149.5 107.5 148.5 112.2 Q147.5 107.5 142.8 106.5 Q147.5 105.5 148.5 100.8 Z"
+                      fill="#f5e960"
+                    />
+                  </g>
+
+                  <!-- Joyful Curved ^ ^ Smiling Eyes -->
+                  <g class="hd-eye-happy">
+                    <path d="M70 98 Q84 85 98 98" fill="none" stroke="#454552" stroke-width="2.4" stroke-linecap="round" />
+                    <path d="M67 106 Q84 85 101 106" fill="none" stroke="#101014" stroke-width="5.6" stroke-linecap="round" />
+                    <path d="M130 98 Q144 85 158 98" fill="none" stroke="#454552" stroke-width="2.4" stroke-linecap="round" />
+                    <path d="M127 106 Q144 85 161 106" fill="none" stroke="#101014" stroke-width="5.6" stroke-linecap="round" />
+                  </g>
+
+                  <!-- Glowing Red-Pink Heart Eyes -->
+                  <g class="hd-eye-heart">
+                    <g transform="translate(84, 103)">
+                      <path
+                        d="M0 14 C-12 6, -18 -2, -16 -9 C-14 -16, -4 -16, 0 -8 C4 -16, 14 -16, 16 -9 C18 -2, 12 6, 0 14 Z"
+                        fill="url(#hd-heart-grad)"
+                        stroke="#141418"
+                        stroke-width="3.2"
+                        stroke-linejoin="round"
+                      />
+                      <circle cx="-7" cy="-6" r="2.8" fill="#ffffff" opacity="0.88" />
+                      <circle cx="-3" cy="-9.5" r="1.2" fill="#ffffff" opacity="0.75" />
+                    </g>
+                    <g transform="translate(144, 103)">
+                      <path
+                        d="M0 14 C-12 6, -18 -2, -16 -9 C-14 -16, -4 -16, 0 -8 C4 -16, 14 -16, 16 -9 C18 -2, 12 6, 0 14 Z"
+                        fill="url(#hd-heart-grad)"
+                        stroke="#141418"
+                        stroke-width="3.2"
+                        stroke-linejoin="round"
+                      />
+                      <circle cx="-7" cy="-6" r="2.8" fill="#ffffff" opacity="0.88" />
+                      <circle cx="-3" cy="-9.5" r="1.2" fill="#ffffff" opacity="0.75" />
+                    </g>
+                  </g>
+
+                  <!-- Focused Starry Eyes with Determined Brows -->
+                  <g class="hd-eye-focus">
+                    <!-- Left Focused Eye -->
+                    <circle cx="84" cy="102" r="21" fill="#141418" />
+                    <circle cx="84" cy="102" r="18.8" fill="url(#hd-mint-ring)" />
+                    <circle cx="84" cy="102" r="14.2" fill="#141418" />
+                    <circle cx="84" cy="102" r="12.8" fill="url(#hd-galaxy-iris)" />
+                    <circle cx="78.8" cy="96.2" r="4" fill="#ffffff" />
+                    <path
+                      d="M88.5 101 Q89.5 105.5 94 106.5 Q89.5 107.5 88.5 112 Q87.5 107.5 83 106.5 Q87.5 105.5 88.5 101 Z"
+                      fill="#f5e960"
+                    />
+                    <path d="M62 84 L105 90 L105 79 L62 79 Z" fill="#28282e" />
+                    <path d="M64 85 L103 91" fill="none" stroke="#141418" stroke-width="4" stroke-linecap="round" />
+
+                    <!-- Right Focused Eye -->
+                    <circle cx="144" cy="102" r="21" fill="#141418" />
+                    <circle cx="144" cy="102" r="18.8" fill="url(#hd-mint-ring)" />
+                    <circle cx="144" cy="102" r="14.2" fill="#141418" />
+                    <circle cx="144" cy="102" r="12.8" fill="url(#hd-galaxy-iris)" />
+                    <circle cx="138.8" cy="96.2" r="4" fill="#ffffff" />
+                    <path
+                      d="M148.5 101 Q149.5 105.5 154 106.5 Q149.5 107.5 148.5 112 Q147.5 107.5 143 106.5 Q147.5 105.5 148.5 101 Z"
+                      fill="#f5e960"
+                    />
+                    <path d="M166 84 L123 90 L123 79 L166 79 Z" fill="#28282e" />
+                    <path d="M164 85 L125 91" fill="none" stroke="#141418" stroke-width="4" stroke-linecap="round" />
+                  </g>
+
+                  <!-- Peaceful Closed Sleeping Eyelashes -->
+                  <g class="hd-eye-sleep" fill="none" stroke-linecap="round">
+                    <path d="M67 102 Q84 114 101 102" stroke="#101014" stroke-width="4.8" />
+                    <path d="M67 104 L63 107 M74 107 L72 111 M94 107 L96 111" stroke="#101014" stroke-width="2.4" />
+                    <path d="M71 106 Q84 113 97 106" stroke="#82d687" stroke-width="1.6" opacity="0.7" />
+
+                    <path d="M127 102 Q144 114 161 102" stroke="#101014" stroke-width="4.8" />
+                    <path d="M161 104 L165 107 M154 107 L156 111 M134 107 L132 111" stroke="#101014" stroke-width="2.4" />
+                    <path d="M131 106 Q144 113 157 106" stroke="#82d687" stroke-width="1.6" opacity="0.7" />
+                  </g>
+                </g>
+
+                <!-- Mouth Expressions -->
+                <g id="hd-mouth">
+                  <!-- Classic :3 Cat Smile -->
+                  <g class="hd-mouth-smile" fill="none" stroke="#141418" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M114 125 L114 128" />
+                    <path d="M99 128 C101 136, 111 136, 114 128 C117 136, 127 136, 129 128" />
+                  </g>
+
+                  <!-- Happy Laughing Pink Open Mouth -->
+                  <g class="hd-mouth-open">
+                    <path
+                      d="M104 130 C105 148, 123 148, 124 130 Z"
+                      fill="#732028"
+                      stroke="#141418"
+                      stroke-width="2.8"
+                      stroke-linejoin="round"
+                    />
+                    <path
+                      d="M107 139 C110 135, 118 135, 121 139 C119 145, 109 145, 107 139 Z"
+                      fill="#ef8478"
+                    />
+                    <path
+                      d="M99 128 C101 135, 111 135, 114 128 C117 135, 127 135, 129 128"
+                      fill="none"
+                      stroke="#141418"
+                      stroke-width="3.2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    />
+                    <path d="M114 125 L114 128" stroke="#141418" stroke-width="3" stroke-linecap="round" />
+                  </g>
+
+                  <!-- Cute :3 Sipping Mouth for Boba Straw -->
+                  <g class="hd-mouth-sip">
+                    <ellipse cx="114" cy="133" rx="3.4" ry="2.4" fill="#141418" />
+                    <path
+                      d="M101 128 C103 135, 111 134, 114 129 C117 134, 125 135, 127 128"
+                      fill="none"
+                      stroke="#141418"
+                      stroke-width="3.2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    />
+                    <path d="M114 125 L114 128" stroke="#141418" stroke-width="2.8" stroke-linecap="round" />
+                  </g>
+                </g>
+              </g>
+
+              <!-- POSE PROP 1: Glowing Slate Smartphone & Screen Chin Glow (.pose-chat) -->
+              <g id="hd-prop-phone">
+                <ellipse class="hd-phone-chin-glow" cx="114" cy="150" rx="50" ry="34" fill="url(#hd-phone-glow)" />
+                <rect
+                  x="88"
+                  y="146"
+                  width="52"
+                  height="70"
+                  rx="10"
+                  fill="url(#hd-phone-body)"
+                  stroke="#141418"
+                  stroke-width="4.5"
+                />
+                <rect x="93" y="151" width="42" height="60" rx="6" fill="none" stroke="#9aa5c2" stroke-width="1.5" opacity="0.45" />
+                <circle cx="98" cy="155" r="3.6" fill="#141418" />
+                <circle cx="97.5" cy="154.5" r="1.2" fill="#e6fffb" />
+
+                <!-- Paws Gripping Smartphone -->
+                <path
+                  d="M72 184 C72 172, 88 167, 97 174 C102 180, 96 191, 82 191 C75 191, 72 188, 72 184 Z"
+                  fill="#28282e"
+                  stroke="#141418"
+                  stroke-width="4"
+                  stroke-linejoin="round"
+                />
+                <path d="M90 177 L95 178 M89 183 L95 183" stroke="#141418" stroke-width="2" stroke-linecap="round" />
+
+                <path
+                  d="M156 184 C156 172, 140 167, 131 174 C126 180, 132 191, 146 191 C153 191, 156 188, 156 184 Z"
+                  fill="#28282e"
+                  stroke="#141418"
+                  stroke-width="4"
+                  stroke-linejoin="round"
+                />
+                <path d="M138 177 L133 178 M139 183 L133 183" stroke="#141418" stroke-width="2" stroke-linecap="round" />
+              </g>
+
+              <!-- POSE PROP 2: Sci-Fi Monocle Scouter & 3-Bar Holo Radar (.pose-quota) -->
+              <g id="hd-prop-scouter">
+                <!-- Earpiece & Arm -->
+                <rect x="172" y="92" width="12" height="22" rx="5" fill="#34175e" stroke="#141418" stroke-width="3.5" />
+                <rect x="176" y="97" width="4" height="12" rx="2" fill="#82d687" />
+                <path d="M167 102 L173 102" stroke="#bb9af7" stroke-width="3.2" stroke-linecap="round" />
+
+                <!-- Translucent Monocle Scouter Lens over Right Eye -->
+                <rect
+                  class="hd-scouter-lens"
+                  x="120"
+                  y="79"
+                  width="48"
+                  height="46"
+                  rx="14"
+                  fill="url(#hd-scouter-grad)"
+                  stroke="#82d687"
+                  stroke-width="2.8"
+                />
+                <path d="M126 88 L134 83 M126 116 L133 121 M161 85 L155 83" stroke="#e6fffb" stroke-width="2" stroke-linecap="round" opacity="0.85" />
+                <path d="M128 102 L134 102 M154 102 L160 102 M144 84 L144 89 M144 115 L144 120" stroke="#f5e960" stroke-width="1.8" stroke-linecap="round" opacity="0.85" />
+
+                <!-- Floating Holographic 3-Bar Quota Chart -->
+                <rect
+                  x="72"
+                  y="156"
+                  width="84"
+                  height="52"
+                  rx="11"
+                  fill="#17162e"
+                  fill-opacity="0.93"
+                  stroke="#82d687"
+                  stroke-width="3"
+                />
+                <circle cx="82" cy="170" r="3" fill="#82d687" />
+                <rect x="89" y="167" width="56" height="6" rx="3" fill="#0d0b1a" />
+                <rect x="89" y="167" width="46" height="6" rx="3" fill="#82d687" />
+
+                <circle cx="82" cy="182" r="3" fill="#bb9af7" />
+                <rect x="89" y="179" width="56" height="6" rx="3" fill="#0d0b1a" />
+                <rect x="89" y="179" width="38" height="6" rx="3" fill="#bb9af7" />
+
+                <circle cx="82" cy="194" r="3" fill="#ef8478" />
+                <rect x="89" y="191" width="56" height="6" rx="3" fill="#0d0b1a" />
+                <rect x="89" y="191" width="24" height="6" rx="3" fill="#ef8478" />
+                <path d="M84 214 L144 214" stroke="#82d687" stroke-width="2.5" stroke-linecap="round" opacity="0.7" />
+
+                <!-- Low-Quota Alert Badge & Sweat Drop (.pose-quota-low) -->
+                <g class="hd-scouter-alert">
+                  <g class="hd-alert-badge">
+                    <rect x="20" y="20" width="28" height="28" rx="9" fill="#f7768e" stroke="#141418" stroke-width="3.5" />
+                    <path d="M34 27 L34 36" stroke="#ffffff" stroke-width="3.6" stroke-linecap="round" />
+                    <circle cx="34" cy="41.5" r="2.1" fill="#ffffff" />
+                  </g>
+                  <g class="hd-sweat-drop">
+                    <path
+                      d="M190 48 C195 57, 198 63, 196 68 C194 72, 186 72, 184 68 C182 63, 185 57, 190 48 Z"
+                      fill="#73DACA"
+                      stroke="#141418"
+                      stroke-width="2.6"
+                      stroke-linejoin="round"
+                    />
+                    <circle cx="188" cy="63" r="1.8" fill="#ffffff" />
+                  </g>
+                </g>
+              </g>
+
+              <!-- POSE PROP 3: Cute Round Glasses & Mini Glowing Tablet (.pose-focus) -->
+              <g id="hd-prop-focus">
+                <!-- Cute Round Reading Glasses -->
+                <g stroke="#f5e960" stroke-width="3.2" fill="none">
+                  <circle cx="84" cy="102" r="23" fill="#82d687" fill-opacity="0.12" />
+                  <circle cx="144" cy="102" r="23" fill="#82d687" fill-opacity="0.12" />
+                  <path d="M107 100 Q114 95 121 100" stroke-linecap="round" />
+                  <path d="M51 98 L61 100 M167 100 L177 98" stroke-linecap="round" />
+                </g>
+                <path d="M72 90 L79 84 M132 90 L139 84" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" opacity="0.65" />
+
+                <!-- Mini Glowing Laptop/Tablet -->
+                <rect x="72" y="156" width="84" height="54" rx="10" fill="#2c2d42" stroke="#141418" stroke-width="4.2" />
+                <rect x="79" y="163" width="70" height="40" rx="5" fill="#132530" stroke="#82d687" stroke-width="2" />
+                <path d="M86 173 L112 173 M86 181 L126 181 M86 189 L104 189" stroke="#82d687" stroke-width="3.2" stroke-linecap="round" />
+                <path d="M118 173 L138 173 M112 189 L136 189" stroke="#f5e960" stroke-width="3.2" stroke-linecap="round" />
+                <circle cx="137" cy="181" r="3" fill="#bb9af7" />
+
+                <!-- Paws Resting on Tablet Sides -->
+                <ellipse cx="75" cy="196" rx="11" ry="8" fill="#28282e" stroke="#141418" stroke-width="3.8" />
+                <ellipse cx="153" cy="196" rx="11" ry="8" fill="#28282e" stroke="#141418" stroke-width="3.8" />
+              </g>
+
+              <!-- POSE PROP 4: Iced Milk-Tea Boba Cup & Waving Toe-Bean Paw (.pose-focus-break & .pose-pet.pet-eating) -->
+              <g id="hd-prop-boba">
+                <!-- Coral-Pink Boba Straw -->
+                <rect
+                  x="110"
+                  y="133"
+                  width="8"
+                  height="64"
+                  rx="3"
+                  fill="#ef8478"
+                  stroke="#141418"
+                  stroke-width="3.2"
+                />
+
+                <!-- Dome Lid -->
+                <path
+                  d="M77 166 C77 142, 137 142, 137 166 Z"
+                  fill="url(#hd-boba-cup)"
+                  stroke="#141418"
+                  stroke-width="3.8"
+                  stroke-linejoin="round"
+                />
+                <!-- Cup Body -->
+                <path
+                  d="M79 170 L86 216 Q107 222 128 216 L135 170 Z"
+                  fill="url(#hd-boba-cup)"
+                  stroke="#141418"
+                  stroke-width="4"
+                  stroke-linejoin="round"
+                />
+                <!-- Milk Tea Fill -->
+                <path
+                  d="M82 181 L87 215 Q107 220 127 215 L132 181 Q107 185 82 181 Z"
+                  fill="url(#hd-boba-tea)"
+                />
+                <!-- Tapioca Pearls -->
+                <g fill="#261614">
+                  <circle cx="94" cy="211" r="4" />
+                  <circle cx="104" cy="212" r="4.2" />
+                  <circle cx="114" cy="212" r="4" />
+                  <circle cx="122" cy="209" r="3.8" />
+                  <circle cx="98" cy="202" r="3.8" />
+                  <circle cx="109" cy="203" r="4" />
+                  <circle cx="119" cy="201" r="3.8" />
+                  <circle cx="91" cy="195" r="3.4" />
+                  <circle cx="103" cy="194" r="3.6" />
+                  <circle cx="114" cy="193" r="3.4" />
+                </g>
+                <!-- Cup Rim & Gloss -->
+                <rect x="73" y="163" width="68" height="8" rx="4" fill="#d8effa" stroke="#141418" stroke-width="3.6" />
+                <path d="M87 187 L90 207" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" opacity="0.65" />
+
+                <!-- Left Paw Gripping Cup -->
+                <path
+                  d="M66 180 C64 170, 82 169, 92 177 C96 184, 88 194, 72 193 C67 192, 66 186, 66 180 Z"
+                  fill="#28282e"
+                  stroke="#141418"
+                  stroke-width="4"
+                  stroke-linejoin="round"
+                />
+                <path d="M86 179 L91 180 M85 185 L90 185" stroke="#141418" stroke-width="2" stroke-linecap="round" />
+
+                <!-- Right Waving Paw Showing Coral-Pink Toe-Beans -->
+                <g class="hd-boba-wave-paw">
+                  <path
+                    d="M142 178 C154 176, 166 168, 173 153 C177 142, 167 132, 157 138 C149 144, 146 158, 138 164"
+                    fill="#28282e"
+                    stroke="#141418"
+                    stroke-width="4.2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  />
+                  <ellipse cx="163" cy="151" rx="5.6" ry="4.6" transform="rotate(14 163 151)" fill="#ef8478" />
+                  <circle cx="156" cy="143.5" r="2" fill="#ef8478" />
+                  <circle cx="161" cy="140.5" r="2" fill="#ef8478" />
+                  <circle cx="166.5" cy="141" r="2" fill="#ef8478" />
+                  <circle cx="170.5" cy="144.5" r="1.9" fill="#ef8478" />
+                </g>
+              </g>
+
+              <!-- POSE PROP 5: Clasped Happy Paws, Sparkles & Star Quest Badge (.pose-quests) -->
+              <g id="hd-prop-quest">
+                <!-- Clasped Paws -->
+                <path
+                  d="M72 176 C70 160, 92 148, 111 153 C115 163, 109 182, 89 186 C77 187, 72 183, 72 176 Z"
+                  fill="#28282e"
+                  stroke="#141418"
+                  stroke-width="4.2"
+                  stroke-linejoin="round"
+                />
+                <path
+                  d="M156 176 C158 160, 136 148, 117 153 C113 163, 119 182, 139 186 C151 187, 156 183, 156 176 Z"
+                  fill="#28282e"
+                  stroke="#141418"
+                  stroke-width="4.2"
+                  stroke-linejoin="round"
+                />
+                <path d="M107 159 L104 164 M121 159 L124 164" stroke="#141418" stroke-width="2" stroke-linecap="round" />
+
+                <!-- Golden 4-Point Sparkles -->
+                <g class="hd-quest-sparkles">
+                  <path
+                    d="M27 84 Q29 94 39 96 Q29 98 27 108 Q25 98 15 96 Q25 94 27 84 Z"
+                    fill="#f5e960"
+                    stroke="#141418"
+                    stroke-width="2"
+                    stroke-linejoin="round"
+                  />
+                  <path
+                    d="M42 64 Q43.5 71 50 72.5 Q43.5 74 42 81 Q40.5 74 34 72.5 Q40.5 71 42 64 Z"
+                    fill="#f5e960"
+                    stroke="#141418"
+                    stroke-width="1.8"
+                    stroke-linejoin="round"
+                  />
+                </g>
+
+                <!-- Floating Quest Star Badge -->
+                <g class="hd-quest-badge">
+                  <circle cx="192" cy="56" r="16" fill="#34175e" stroke="#141418" stroke-width="3.6" />
+                  <circle cx="192" cy="56" r="12.5" fill="none" stroke="#82d687" stroke-width="1.8" />
+                  <path
+                    d="M192 45 L194.8 51.8 L202 52.3 L196.4 57 L198.2 64 L192 60 L185.8 64 L187.6 57 L182 52.3 L189.2 51.8 Z"
+                    fill="#f5e960"
+                    stroke="#141418"
+                    stroke-width="1.6"
+                    stroke-linejoin="round"
+                  />
+                </g>
+              </g>
+
+              <!-- POSE PROP 6: Cozy Studio Headphones & Floating Musical Notes (.pose-mixer) -->
+              <g id="hd-prop-mixer">
+                <!-- Headphone Arch -->
+                <path
+                  d="M45 96 C45 48, 183 48, 183 96"
+                  fill="none"
+                  stroke="#141418"
+                  stroke-width="11"
+                  stroke-linecap="round"
+                />
+                <path
+                  d="M45 96 C45 48, 183 48, 183 96"
+                  fill="none"
+                  stroke="#bb9af7"
+                  stroke-width="5.5"
+                  stroke-linecap="round"
+                />
+                <path
+                  d="M84 58 C104 54, 124 54, 144 58"
+                  fill="none"
+                  stroke="#82d687"
+                  stroke-width="4"
+                  stroke-linecap="round"
+                />
+
+                <!-- Left Earcup -->
+                <rect x="33" y="83" width="21" height="42" rx="10" fill="#34175e" stroke="#141418" stroke-width="3.8" />
+                <rect x="46" y="87" width="8" height="34" rx="4" fill="#82d687" stroke="#141418" stroke-width="2" />
+                <circle cx="40" cy="104" r="3.5" fill="#ef8478" />
+
+                <!-- Right Earcup -->
+                <rect x="174" y="83" width="21" height="42" rx="10" fill="#34175e" stroke="#141418" stroke-width="3.8" />
+                <rect x="174" y="87" width="8" height="34" rx="4" fill="#82d687" stroke="#141418" stroke-width="2" />
+                <circle cx="188" cy="104" r="3.5" fill="#ef8478" />
+
+                <!-- Floating Smooth Musical Notes -->
+                <g class="hd-mixer-note-a">
+                  <path
+                    d="M27 28 L27 46 M27 28 L37 25 L37 32 L27 35"
+                    fill="#82d687"
+                    stroke="#141418"
+                    stroke-width="2.8"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  />
+                  <ellipse cx="22" cy="47" rx="6" ry="4.5" transform="rotate(-18 22 47)" fill="#82d687" stroke="#141418" stroke-width="2.5" />
+                </g>
+
+                <g class="hd-mixer-note-b">
+                  <path
+                    d="M198 54 L198 71 M213 50 L213 67 M198 54 L213 50 L213 56 L198 60"
+                    fill="#f5e960"
+                    stroke="#141418"
+                    stroke-width="2.6"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  />
+                  <ellipse cx="193" cy="72" rx="5.5" ry="4" transform="rotate(-18 193 72)" fill="#f5e960" stroke="#141418" stroke-width="2.3" />
+                  <ellipse cx="208" cy="68" rx="5.5" ry="4" transform="rotate(-18 208 68)" fill="#bb9af7" stroke="#141418" stroke-width="2.3" />
+                </g>
+              </g>
+
+              <!-- POSE PROP 7: Floating Heart Crown, Raised Toe-Bean Paws & Fortune Orb (.pose-pet) -->
+              <g id="hd-prop-pet">
+                <g class="hd-pet-hearts">
+                  <g transform="translate(24, 82) scale(0.75) rotate(-14)">
+                    <path
+                      d="M0 14 C-12 6, -18 -2, -16 -9 C-14 -16, -4 -16, 0 -8 C4 -16, 14 -16, 16 -9 C18 -2, 12 6, 0 14 Z"
+                      fill="#e94b5a"
+                      stroke="#141418"
+                      stroke-width="3.5"
+                    />
+                    <circle cx="-6" cy="-6" r="2.5" fill="#ffffff" />
+                  </g>
+                  <g transform="translate(46, 36) scale(0.88) rotate(-10)">
+                    <path
+                      d="M0 14 C-12 6, -18 -2, -16 -9 C-14 -16, -4 -16, 0 -8 C4 -16, 14 -16, 16 -9 C18 -2, 12 6, 0 14 Z"
+                      fill="#ff7aa2"
+                      stroke="#141418"
+                      stroke-width="3.2"
+                    />
+                    <circle cx="-6" cy="-6" r="2.5" fill="#ffffff" />
+                  </g>
+                  <g transform="translate(96, 22) scale(0.66)">
+                    <path
+                      d="M0 14 C-12 6, -18 -2, -16 -9 C-14 -16, -4 -16, 0 -8 C4 -16, 14 -16, 16 -9 C18 -2, 12 6, 0 14 Z"
+                      fill="#e94b5a"
+                      stroke="#141418"
+                      stroke-width="3.8"
+                    />
+                    <circle cx="-6" cy="-6" r="2.5" fill="#ffffff" />
+                  </g>
+                  <g transform="translate(136, 20) scale(0.62) rotate(8)">
+                    <path
+                      d="M0 14 C-12 6, -18 -2, -16 -9 C-14 -16, -4 -16, 0 -8 C4 -16, 14 -16, 16 -9 C18 -2, 12 6, 0 14 Z"
+                      fill="#ff7aa2"
+                      stroke="#141418"
+                      stroke-width="3.8"
+                    />
+                    <circle cx="-6" cy="-6" r="2.5" fill="#ffffff" />
+                  </g>
+                  <g transform="translate(184, 38) scale(0.92) rotate(12)">
+                    <path
+                      d="M0 14 C-12 6, -18 -2, -16 -9 C-14 -16, -4 -16, 0 -8 C4 -16, 14 -16, 16 -9 C18 -2, 12 6, 0 14 Z"
+                      fill="#e94b5a"
+                      stroke="#141418"
+                      stroke-width="3.2"
+                    />
+                    <circle cx="-6" cy="-6" r="2.5" fill="#ffffff" />
+                  </g>
+                  <g transform="translate(204, 82) scale(0.68) rotate(14)">
+                    <path
+                      d="M0 14 C-12 6, -18 -2, -16 -9 C-14 -16, -4 -16, 0 -8 C4 -16, 14 -16, 16 -9 C18 -2, 12 6, 0 14 Z"
+                      fill="#ff7aa2"
+                      stroke="#141418"
+                      stroke-width="3.6"
+                    />
+                    <circle cx="-6" cy="-6" r="2.5" fill="#ffffff" />
+                  </g>
+                </g>
+
+                <!-- Raised Happy Paws Showing Coral-Pink Paw Pads -->
+                <g class="hd-pet-paws">
+                  <g transform="rotate(-22 52 164)">
+                    <ellipse cx="52" cy="164" rx="13" ry="17" fill="#28282e" stroke="#141418" stroke-width="4" />
+                    <ellipse cx="52" cy="168" rx="6" ry="4.8" fill="#ef8478" />
+                    <circle cx="45.5" cy="158.5" r="2.2" fill="#ef8478" />
+                    <circle cx="52" cy="155.5" r="2.2" fill="#ef8478" />
+                    <circle cx="58.5" cy="158.5" r="2.2" fill="#ef8478" />
+                  </g>
+                  <g transform="rotate(22 176 164)">
+                    <ellipse cx="176" cy="164" rx="13" ry="17" fill="#28282e" stroke="#141418" stroke-width="4" />
+                    <ellipse cx="176" cy="168" rx="6" ry="4.8" fill="#ef8478" />
+                    <circle cx="169.5" cy="158.5" r="2.2" fill="#ef8478" />
+                    <circle cx="176" cy="155.5" r="2.2" fill="#ef8478" />
+                    <circle cx="182.5" cy="158.5" r="2.2" fill="#ef8478" />
+                  </g>
+                </g>
+
+                <!-- Glowing Crystal Fortune Orb (.pose-pet.pet-fortune) -->
+                <g class="hd-pet-orb">
+                  <path
+                    d="M94 214 L134 214 L128 202 L100 202 Z"
+                    fill="#f5e960"
+                    stroke="#141418"
+                    stroke-width="3.6"
+                    stroke-linejoin="round"
+                  />
+                  <rect x="90" y="213" width="48" height="7" rx="3.5" fill="#34175e" stroke="#141418" stroke-width="3.4" />
+                  <circle cx="114" cy="179" r="26" fill="url(#hd-orb-grad)" stroke="#141418" stroke-width="4" />
+                  <path
+                    d="M114 166 Q116 176 126 178 Q116 180 114 190 Q112 180 102 178 Q112 176 114 166 Z"
+                    fill="#f5e960"
+                  />
+                  <circle cx="103" cy="169" r="4" fill="#ffffff" opacity="0.82" />
+                  <!-- Paws Cradling Orb -->
+                  <ellipse cx="83" cy="193" rx="10" ry="7.5" fill="#28282e" stroke="#141418" stroke-width="3.6" />
+                  <ellipse cx="145" cy="193" rx="10" ry="7.5" fill="#28282e" stroke="#141418" stroke-width="3.6" />
+                </g>
+              </g>
+
+              <!-- POSE PROP 8: Smooth Pastel Zen Sleep Zzz (.pose-zen) -->
+              <g id="hd-prop-zen-zzz" fill="none" stroke-linecap="round" stroke-linejoin="round">
+                <g class="hd-zen-z-1">
+                  <path d="M174 58 L184 58 L174 68 L184 68" stroke="#141418" stroke-width="5.6" />
+                  <path d="M174 58 L184 58 L174 68 L184 68" stroke="#82d687" stroke-width="3" />
+                </g>
+                <g class="hd-zen-z-2">
+                  <path d="M189 39 L202 39 L189 52 L202 52" stroke="#141418" stroke-width="6.4" />
+                  <path d="M189 39 L202 39 L189 52 L202 52" stroke="#bb9af7" stroke-width="3.5" />
+                </g>
+                <g class="hd-zen-z-3">
+                  <path d="M206 18 L222 18 L206 34 L222 34" stroke="#141418" stroke-width="7.2" />
+                  <path d="M206 18 L222 18 L206 34 L222 34" stroke="#f5e960" stroke-width="4" />
+                </g>
+              </g>
+
+              <!-- AI THINKING BUBBLE: Smooth Thought Cloud with 3 Animated Dots (.state-thinking) -->
+              <g id="hd-thinking-bubble">
+                <circle cx="168" cy="60" r="4.5" fill="#f7f9fc" stroke="#141418" stroke-width="3" />
+                <circle cx="180" cy="49" r="6.5" fill="#f7f9fc" stroke="#141418" stroke-width="3.2" />
+                <path
+                  d="M192 43 C184 43, 180 35, 185 28 C184 20, 194 14, 203 17 C209 11, 222 13, 225 22 C233 23, 236 33, 230 40 C229 45, 222 46, 214 45 C206 47, 197 46, 192 43 Z"
+                  fill="#f7f9fc"
+                  stroke="#141418"
+                  stroke-width="3.6"
+                  stroke-linejoin="round"
+                />
+                <circle class="hd-think-dot hd-think-dot-1" cx="198" cy="31" r="3" fill="#34175e" />
+                <circle class="hd-think-dot hd-think-dot-2" cx="208" cy="31" r="3" fill="#34175e" />
+                <circle class="hd-think-dot hd-think-dot-3" cx="218" cy="31" r="3" fill="#34175e" />
+              </g>
+            </g>
+          </svg>
         </div>
       </main>
 
@@ -998,6 +1917,7 @@
       <!-- Module 1: Chat RPG Dialog Box -->
       <footer id="rpg-dialog-box" data-module-panel="chat" aria-label="BiBi RPG Dialog">
         <div class="rpg-nameplate">[ BIBI - SPACE CAT ]</div>
+        <img class="panel-cat-sticker" src="assets/stickers/black-cat-phone.png" loading="lazy" alt="" aria-hidden="true" />
 
         <div class="rpg-dialog-content">
           <p id="rpg-dialog-text" aria-live="polite">
@@ -1098,6 +2018,7 @@
       <!-- Module 3: Pomodoro Focus Timer -->
       <div id="panel-focus" class="rpg-module-panel hidden" data-module-panel="focus" aria-label="Pomodoro Focus Timer">
         <div class="rpg-nameplate">[ POMODORO FOCUS ]</div>
+        <img class="panel-cat-sticker" src="assets/stickers/black-cat-boba.png" loading="lazy" alt="" aria-hidden="true" />
 
         <div class="focus-top-row">
           <div class="focus-modes">
@@ -1128,6 +2049,7 @@
       <!-- Module 3: RPG Quest Log -->
       <div id="panel-quests" class="rpg-module-panel hidden" data-module-panel="quests" aria-label="RPG Quest Log">
         <div class="rpg-nameplate">[ RPG QUEST LOG ]</div>
+        <img class="panel-cat-sticker" src="assets/stickers/black-cat-happy.png" loading="lazy" alt="" aria-hidden="true" />
 
         <div class="quest-exp-row">
           <span id="quest-level-label">LV.1</span>
@@ -1184,6 +2106,7 @@
       <!-- Module 5: Pet Care & Fortune -->
       <div id="panel-pet" class="rpg-module-panel hidden" data-module-panel="pet" aria-label="Pet Care and Fortune">
         <div class="rpg-nameplate">[ PET CARE &amp; FORTUNE ]</div>
+        <img class="panel-cat-sticker" src="assets/stickers/black-cat-hearts.png" loading="lazy" alt="" aria-hidden="true" />
 
         <div class="pet-stats-grid">
           <div class="pet-stat-item">
@@ -1269,6 +2192,16 @@
             placeholder="••••"
             autocomplete="off"
           />
+        </div>
+
+        <div class="setup-divider"></div>
+
+        <div class="setup-field">
+          <span class="setup-section-label">VISUAL THEME</span>
+          <div class="theme-switch-grid">
+            <button id="btn-theme-blackcat" type="button" class="pixel-btn pixel-btn-test active" data-ui-theme="blackcat" aria-pressed="true">BLACK CAT HD</button>
+            <button id="btn-theme-pixel16" type="button" class="pixel-btn pixel-btn-test" data-ui-theme="pixel16" aria-pressed="false">16-BIT PIXEL</button>
+          </div>
         </div>
 
         <div class="setup-divider"></div>

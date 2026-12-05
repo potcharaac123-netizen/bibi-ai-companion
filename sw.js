@@ -2,7 +2,7 @@
    BiBi AI Companion — Service Worker (App Shell Cache)
    ========================================================================== */
 
-const CACHE_NAME = 'bibi-ai-shell-v3';
+const CACHE_NAME = 'bibi-ai-shell-v4';
 
 const SHELL_ASSETS = [
   './',
@@ -13,7 +13,11 @@ const SHELL_ASSETS = [
   './js/voice.js',
   './js/api-client.js',
   './js/modules.js',
-  './js/app.js'
+  './js/app.js',
+  './assets/stickers/black-cat-phone.png',
+  './assets/stickers/black-cat-happy.png',
+  './assets/stickers/black-cat-boba.png',
+  './assets/stickers/black-cat-hearts.png'
 ];
 
 const BYPASS_HOSTS = [

@@ -10,6 +10,9 @@
   var MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
   var THEME_MODES = ['auto', 'day', 'sunset', 'night'];
   var THEME_CLASSES = ['theme-day', 'theme-sunset', 'theme-night'];
+  var STORAGE_KEY_UI_THEME = 'bibi_ui_theme';
+  var UI_THEMES = ['blackcat', 'pixel16'];
+  var DEFAULT_UI_THEME = 'blackcat';
   var RAIN_WEATHER_CODES = [51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 80, 81, 82, 95, 96, 99];
   var WEATHER_REFRESH_MS = 15 * 60 * 1000;
   var DEFAULT_LAT = 13.7563;
@@ -18,6 +21,8 @@
   var clockIntervalId = null;
   var weatherIntervalId = null;
   var themeMode = 'auto';
+  var uiTheme = DEFAULT_UI_THEME;
+  var uiThemeStorageFailed = false;
 
   var manualRainOverride = false;
   var manualRainState = false;
@@ -30,11 +35,40 @@
   var wakeLockSentinel = null;
   var wakeLockListenerAttached = false;
 
+  function getDoc() {
+    if (typeof document !== 'undefined' && document) {
+      return document;
+    }
+    if (global && global.document) {
+      return global.document;
+    }
+    return null;
+  }
+
+  function getStorage() {
+    try {
+      if (global && global.localStorage) {
+        return global.localStorage;
+      }
+    } catch (_err) {
+      // Ignore restricted storage access
+    }
+    try {
+      if (typeof localStorage !== 'undefined' && localStorage) {
+        return localStorage;
+      }
+    } catch (_err2) {
+      // Ignore restricted storage access
+    }
+    return null;
+  }
+
   function getEl(id) {
-    if (typeof document === 'undefined' || typeof document.getElementById !== 'function') {
+    var doc = getDoc();
+    if (!doc || typeof doc.getElementById !== 'function') {
       return null;
     }
-    return document.getElementById(id);
+    return doc.getElementById(id);
   }
 
   function pad2(num) {
@@ -137,6 +171,125 @@
    */
   function getThemeMode() {
     return themeMode;
+  }
+
+  function normalizeUiTheme(theme) {
+    if (typeof theme !== 'string') {
+      return DEFAULT_UI_THEME;
+    }
+    var normalized = theme.toLowerCase().trim();
+    return UI_THEMES.indexOf(normalized) !== -1 ? normalized : DEFAULT_UI_THEME;
+  }
+
+  function applyUiThemeClasses(targetEl, nextTheme) {
+    if (!targetEl || !targetEl.classList) {
+      return;
+    }
+    for (var i = 0; i < UI_THEMES.length; i += 1) {
+      targetEl.classList.remove('ui-theme-' + UI_THEMES[i]);
+    }
+    targetEl.classList.add('ui-theme-' + nextTheme);
+  }
+
+  /**
+   * Reads saved UI visual theme ('blackcat' | 'pixel16') from localStorage safely.
+   * @returns {'blackcat'|'pixel16'}
+   */
+  function getUiTheme() {
+    var storage = getStorage();
+    if (storage && typeof storage.getItem === 'function') {
+      try {
+        var saved = storage.getItem(STORAGE_KEY_UI_THEME);
+        if (saved !== null && saved !== undefined && saved !== '') {
+          uiTheme = normalizeUiTheme(saved);
+          return uiTheme;
+        }
+        return uiThemeStorageFailed ? uiTheme : DEFAULT_UI_THEME;
+      } catch (_err) {
+        // Fall through to in-memory theme state
+      }
+    }
+    return uiTheme;
+  }
+
+  /**
+   * Sets UI visual theme ('blackcat' | 'pixel16'), persists it, updates DOM classes/nameplate,
+   * and dispatches 'bibi:ui-theme-change'.
+   * @param {string} theme
+   * @returns {'blackcat'|'pixel16'}
+   */
+  function setUiTheme(theme) {
+    var nextTheme = normalizeUiTheme(theme);
+    uiTheme = nextTheme;
+
+    var storage = getStorage();
+    if (storage && typeof storage.setItem === 'function') {
+      try {
+        storage.setItem(STORAGE_KEY_UI_THEME, nextTheme);
+        uiThemeStorageFailed = false;
+      } catch (_err) {
+        uiThemeStorageFailed = true;
+      }
+    } else {
+      uiThemeStorageFailed = true;
+    }
+
+    var doc = getDoc();
+    if (doc) {
+      var appEl = typeof doc.getElementById === 'function' ? doc.getElementById('app-container') : null;
+      applyUiThemeClasses(appEl, nextTheme);
+      applyUiThemeClasses(doc.body, nextTheme);
+
+      var nameplateEl = null;
+      if (typeof doc.querySelector === 'function') {
+        nameplateEl = doc.querySelector('#rpg-dialog-box .rpg-nameplate');
+      }
+      if (!nameplateEl && typeof doc.getElementById === 'function') {
+        var dialogBox = doc.getElementById('rpg-dialog-box');
+        if (dialogBox && typeof dialogBox.querySelector === 'function') {
+          nameplateEl = dialogBox.querySelector('.rpg-nameplate');
+        }
+      }
+      if (nameplateEl) {
+        nameplateEl.textContent =
+          nextTheme === 'pixel16' ? '[ BIBI - SPACE CAT ]' : '[ BIBI • BLACK CAT ]';
+      }
+    }
+
+    try {
+      var CustomEvt =
+        (global && typeof global.CustomEvent === 'function' && global.CustomEvent) ||
+        (typeof CustomEvent === 'function' ? CustomEvent : null);
+      if (global && typeof global.dispatchEvent === 'function' && CustomEvt) {
+        global.dispatchEvent(
+          new CustomEvt('bibi:ui-theme-change', {
+            detail: { theme: nextTheme }
+          })
+        );
+      }
+    } catch (_err) {
+      // Ignore event dispatch errors in restricted environments
+    }
+
+    return nextTheme;
+  }
+
+  /**
+   * Initializes UI visual theme from localStorage (defaults to 'blackcat').
+   * @returns {'blackcat'|'pixel16'}
+   */
+  function initUiTheme() {
+    return setUiTheme(getUiTheme());
+  }
+
+  /**
+   * Toggles UI visual theme between 'blackcat' and 'pixel16'.
+   * @returns {'blackcat'|'pixel16'}
+   */
+  function toggleUiTheme() {
+    var current = getUiTheme();
+    var nextTheme = current === 'blackcat' ? 'pixel16' : 'blackcat';
+    return setUiTheme(nextTheme);
   }
 
   function mapWeatherCode(code) {
@@ -460,6 +613,10 @@
     initClock: initClock,
     setThemeMode: setThemeMode,
     getThemeMode: getThemeMode,
+    initUiTheme: initUiTheme,
+    setUiTheme: setUiTheme,
+    toggleUiTheme: toggleUiTheme,
+    getUiTheme: getUiTheme,
     initWeather: initWeather,
     toggleRainOverride: toggleRainOverride,
     initBattery: initBattery,
